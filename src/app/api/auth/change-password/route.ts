@@ -6,7 +6,11 @@ import {
   AuthenticationError,
   requireAuthenticatedUser,
 } from "@/server/auth/current-user";
-import { hashPassword, verifyPassword } from "@/server/auth/password";
+import {
+  hashPassword,
+  isPasswordReused,
+  verifyPassword,
+} from "@/server/auth/password";
 import { isPasswordChangeTransactionAuthenticated } from "@/server/auth/password-change-auth";
 import { getRequestContext } from "@/server/auth/request-context";
 import { isTrustedRequestOrigin } from "@/server/auth/request-origin";
@@ -117,7 +121,7 @@ export async function POST(request: NextRequest) {
         throw new PasswordChangeRejectedError("CURRENT_PASSWORD_INVALID");
       }
 
-      if (await verifyPassword(newPassword, user.passwordHash)) {
+      if (await isPasswordReused(newPassword, user.passwordHash)) {
         throw new PasswordChangeRejectedError("PASSWORD_REUSED");
       }
 

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { hashPassword, verifyPassword } from "@/server/auth/password";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from "@/lib/password-policy";
+import {
+  hashPassword,
+  isPasswordReused,
+  verifyPassword,
+} from "@/server/auth/password";
 
 const VALID_PASSWORD = "correct horse battery staple";
 
@@ -79,8 +87,23 @@ describe("password hashing", () => {
   );
 
   it("rejects too-short, too-long, and whitespace-only input", async () => {
-    await expect(hashPassword("too-short")).rejects.toThrow();
-    await expect(hashPassword("x".repeat(129))).rejects.toThrow();
-    await expect(hashPassword(" ".repeat(12))).rejects.toThrow();
+    await expect(
+      hashPassword("x".repeat(PASSWORD_MIN_LENGTH - 1)),
+    ).rejects.toThrow();
+    await expect(
+      hashPassword("x".repeat(PASSWORD_MAX_LENGTH + 1)),
+    ).rejects.toThrow();
+    await expect(
+      hashPassword(" ".repeat(PASSWORD_MIN_LENGTH)),
+    ).rejects.toThrow();
+  });
+
+  it("detects reuse of a valid two-character current password", async () => {
+    const currentPassword = "ab";
+    const currentHash = await hashPassword(currentPassword);
+
+    await expect(isPasswordReused(currentPassword, currentHash)).resolves.toBe(
+      true,
+    );
   });
 });

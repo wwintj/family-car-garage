@@ -2,6 +2,12 @@ import "server-only";
 
 import { z } from "zod";
 
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MIN_LENGTH_MESSAGE,
+} from "@/lib/password-policy";
+
 export const USERNAME_PATTERN = /^[a-z0-9._-]+$/;
 
 export function normalizeUsername(value: string): string {
@@ -38,17 +44,17 @@ export const passwordSchema = z
   .superRefine((value, context) => {
     const length = Array.from(value).length;
 
-    if (length < 12) {
+    if (length < PASSWORD_MIN_LENGTH) {
       context.addIssue({
         code: "custom",
-        message: "密码至少需要 12 个字符",
+        message: PASSWORD_MIN_LENGTH_MESSAGE,
       });
     }
 
-    if (length > 128) {
+    if (length > PASSWORD_MAX_LENGTH) {
       context.addIssue({
         code: "custom",
-        message: "密码不能超过 128 个字符",
+        message: `密码不能超过 ${PASSWORD_MAX_LENGTH} 个字符`,
       });
     }
 

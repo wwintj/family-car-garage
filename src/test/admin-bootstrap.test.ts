@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -40,5 +41,12 @@ describe("super administrator Bootstrap CLI entrypoint", () => {
     expect(output).not.toContain(
       "超级管理员初始化失败，请检查数据库配置和连接状态",
     );
+  });
+
+  it("validates both password entries with the shared password schema", () => {
+    const source = readFileSync(bootstrapScript, "utf8");
+
+    expect(source).toContain("passwordSchema.safeParse(password)");
+    expect(source).toContain("passwordSchema.safeParse(confirmPassword)");
   });
 });

@@ -6,6 +6,10 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH_MESSAGE,
+} from "@/lib/password-policy";
 
 type PasswordFieldProps = {
   id: string;
@@ -147,7 +151,8 @@ export function ChangePasswordForm() {
       />
 
       <p className="text-xs leading-5 text-neutral-500">
-        密码长度须为 12 至 128 个字符，可以使用便于记忆的长密码短语。
+        {PASSWORD_MIN_LENGTH_MESSAGE}，最多 {PASSWORD_MAX_LENGTH}{" "}
+        个字符，且不能全部为空白字符。
       </p>
 
       <Button className="w-full" disabled={isSubmitting} type="submit">

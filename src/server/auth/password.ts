@@ -164,6 +164,13 @@ export async function verifyPassword(
   }
 }
 
+export async function isPasswordReused(
+  input: string,
+  storedHash: string,
+): Promise<boolean> {
+  return verifyPassword(input, storedHash);
+}
+
 export const DUMMY_PASSWORD_HASH = [
   FORMAT_NAME,
   `v=${FORMAT_VERSION}`,
