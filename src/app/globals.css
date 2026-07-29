@@ -1,8 +1,55 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f5f5f4;
-  --foreground: #171717;
+  --background: #f4f7f8;
+  --surface: #ffffff;
+  --surface-soft: #eef5f6;
+  --auth-panel: #f7fafa;
+
+  --foreground: #1f2937;
+  --muted-foreground: #667085;
+  --subtle-foreground: #98a2b3;
+
+  --primary: #1f6f78;
+  --primary-hover: #185b63;
+  --primary-soft: #e7f3f4;
+  --primary-ring: #8cc4c9;
+  --primary-gradient-end: #2b828b;
+
+  --border: #d8e2e5;
+  --border-strong: #b9c9cd;
+
+  --success: #2f855a;
+  --success-soft: #edf8f1;
+
+  --danger: #c2414b;
+  --danger-soft: #fff1f2;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-soft: var(--surface-soft);
+  --color-auth-panel: var(--auth-panel);
+
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ring: var(--primary-ring);
+  --color-primary-gradient-end: var(--primary-gradient-end);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 }
 
 * {
@@ -16,7 +63,7 @@ html {
 body {
   margin: 0;
   background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.45), transparent 28rem),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.5), transparent 24rem),
     var(--background);
   color: var(--foreground);
   font-family:
@@ -39,6 +86,6 @@ input {
 }
 
 ::selection {
-  background: #d4d4d4;
-  color: #171717;
+  background: #d5eaec;
+  color: #185b63;
 }

@@ -25,27 +25,29 @@ export default async function ChangePasswordPage() {
   const { session } = authenticated;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-100 px-5 py-10 sm:px-8">
-      <section className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">
+    <main className="bg-background flex min-h-dvh items-center justify-center px-5 py-10 sm:px-8">
+      <section className="border-border bg-surface w-full max-w-md rounded-[14px] border p-6 shadow-sm sm:p-8">
         <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-full border border-neutral-300 bg-neutral-50">
-            <CircleGauge aria-hidden="true" className="size-4" />
+          <span className="bg-primary-soft text-primary flex size-10 items-center justify-center rounded-[10px]">
+            <CircleGauge aria-hidden="true" className="size-5" />
           </span>
-          <span className="text-sm font-medium tracking-wide">{APP_NAME}</span>
+          <span className="text-foreground text-sm font-semibold tracking-wide">
+            {APP_NAME}
+          </span>
         </div>
 
         <div className="mt-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-600">
+          <div className="border-primary/10 bg-primary-soft text-primary inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium">
             <ShieldCheck aria-hidden="true" className="size-3.5" />
             账户安全
           </div>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-neutral-950">
+          <h1 className="text-foreground mt-4 text-3xl font-semibold tracking-tight">
             {session.user.mustChangePassword
               ? "首次登录，请修改密码"
               : "修改密码"}
           </h1>
-          <p className="mt-3 text-sm leading-6 text-neutral-600">
-            为保护家庭信息，请验证当前密码并设置新的长密码。
+          <p className="text-muted-foreground mt-3 text-sm leading-6">
+            请验证当前密码，然后设置新的登录密码。
           </p>
         </div>
 

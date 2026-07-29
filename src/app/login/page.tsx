@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ArrowLeft, CircleGauge, ShieldCheck } from "lucide-react";
+import { CircleGauge, ShieldCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { LoginForm } from "@/components/login-form";
@@ -18,65 +17,71 @@ export default async function LoginPage() {
   }
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
-      <section className="relative hidden overflow-hidden bg-neutral-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+    <main className="bg-background min-h-dvh lg:grid lg:grid-cols-[52fr_48fr]">
+      <section className="from-primary to-primary-gradient-end relative hidden overflow-hidden bg-linear-to-br p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
         <div
           aria-hidden="true"
-          className="absolute -top-24 -right-24 size-112 rounded-full border border-white/10"
+          className="absolute -top-28 -right-28 size-112 rounded-full border border-white/15"
         />
         <div
           aria-hidden="true"
-          className="absolute top-20 -right-4 size-72 rounded-full border border-white/10"
+          className="absolute top-16 -right-6 size-72 rounded-full border border-white/15"
         />
-        <div className="relative flex items-center gap-3 text-sm text-neutral-300">
-          <span className="flex size-9 items-center justify-center rounded-full border border-white/15 bg-white/5">
-            <CircleGauge aria-hidden="true" className="size-4" />
+        <div className="relative flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-[10px] border border-white/20 bg-white/10">
+            <CircleGauge aria-hidden="true" className="size-5" />
           </span>
-          <span className="font-medium tracking-wide">{APP_NAME}</span>
+          <span>
+            <span className="block text-sm font-semibold tracking-wide">
+              {APP_NAME}
+            </span>
+            <span className="mt-0.5 block text-xs text-white/65">
+              家庭车辆管理
+            </span>
+          </span>
         </div>
         <div className="relative max-w-xl">
-          <p className="text-sm tracking-widest text-neutral-400 uppercase">
-            Private access
+          <p className="text-sm font-medium text-white/75">
+            家庭专用 · 私密访问
           </p>
-          <h1 className="mt-5 text-5xl leading-tight font-medium tracking-tight">
-            家庭车辆信息，
+          <h1 className="mt-5 text-5xl leading-tight font-semibold tracking-tight">
+            一家人的车辆，
             <br />
-            安心留在家庭内部。
+            都在这里安心管理。
           </h1>
-          <p className="mt-6 max-w-md leading-7 text-neutral-400">
-            系统仍在初始化阶段。正式启用后，仅授权的家庭成员可以访问相应车辆。
+          <p className="mt-6 max-w-lg leading-7 text-white/70">
+            集中记录家庭车辆、使用成员、保养维修和日常费用。
+            <br />
+            仅受邀的家庭成员可以登录访问。
           </p>
         </div>
-        <div className="relative flex items-center gap-2 text-xs text-neutral-500">
+        <div className="relative flex items-center gap-2 text-xs text-white/65">
           <ShieldCheck aria-hidden="true" className="size-4" />
-          私密系统 · 禁止公开注册
+          私密系统 · 不开放注册
         </div>
       </section>
 
-      <section className="flex items-center justify-center bg-neutral-50 px-5 py-10 sm:px-8">
-        <div className="w-full max-w-sm">
-          <Link
-            className="mb-12 inline-flex items-center gap-2 text-sm text-neutral-500 transition-colors hover:text-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:outline-none"
-            href="/"
-          >
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            返回首页
-          </Link>
-
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <span className="flex size-9 items-center justify-center rounded-full border border-neutral-300 bg-white shadow-sm">
-              <CircleGauge aria-hidden="true" className="size-4" />
+      <section className="bg-auth-panel min-h-dvh overflow-y-auto px-5 py-8 sm:px-8 lg:flex lg:items-center lg:justify-center lg:py-12">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="bg-primary-soft/60 mb-12 flex items-center gap-3 rounded-xl px-4 py-3 lg:hidden">
+            <span className="border-border bg-surface text-primary flex size-10 items-center justify-center rounded-[10px] border shadow-sm">
+              <CircleGauge aria-hidden="true" className="size-5" />
             </span>
-            <span className="text-sm font-medium tracking-wide">
-              {APP_NAME}
+            <span>
+              <span className="text-foreground block text-sm font-semibold tracking-wide">
+                {APP_NAME}
+              </span>
+              <span className="text-muted-foreground mt-0.5 block text-xs">
+                家庭车辆管理
+              </span>
             </span>
           </div>
 
-          <p className="text-sm font-medium text-neutral-500">家庭成员入口</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-neutral-950">
+          <p className="text-primary text-sm font-medium">家庭成员入口</p>
+          <h2 className="text-foreground mt-2 text-3xl font-semibold tracking-tight">
             登录
           </h2>
-          <p className="mt-3 text-sm leading-6 text-neutral-600">
+          <p className="text-muted-foreground mt-3 text-sm leading-6">
             使用管理员提供的用户名和密码进入系统。
           </p>
 

@@ -5,6 +5,7 @@ import { Eye, EyeOff, LockKeyhole, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import { LOGIN_FAILURE_MESSAGE } from "@/lib/auth-messages";
 
@@ -12,8 +13,8 @@ export function LoginForm() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toast, setToast] = useState<{
-    kind: "error" | "success";
+  const [feedback, setFeedback] = useState<{
+    variant: "error" | "success";
     message: string;
   } | null>(null);
 
@@ -26,7 +27,7 @@ export function LoginForm() {
 
     const formData = new FormData(event.currentTarget);
     setIsSubmitting(true);
-    setToast(null);
+    setFeedback(null);
 
     try {
       const response = await fetch("/api/auth/login", {
@@ -45,8 +46,8 @@ export function LoginForm() {
       };
 
       if (!response.ok || !result.redirectTo) {
-        setToast({
-          kind: "error",
+        setFeedback({
+          variant: "error",
           message:
             response.status === 401
               ? LOGIN_FAILURE_MESSAGE
@@ -55,11 +56,17 @@ export function LoginForm() {
         return;
       }
 
-      setToast({ kind: "success", message: "登录成功，正在进入系统" });
+      setFeedback({
+        variant: "success",
+        message: "登录成功，正在进入系统",
+      });
       router.replace(result.redirectTo);
       router.refresh();
     } catch {
-      setToast({ kind: "error", message: "登录暂时不可用，请稍后重试" });
+      setFeedback({
+        variant: "error",
+        message: "登录暂时不可用，请稍后重试",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -67,23 +74,13 @@ export function LoginForm() {
 
   return (
     <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-      {toast ? (
-        <div
-          aria-live="assertive"
-          className={
-            toast.kind === "error"
-              ? "rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-              : "rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-          }
-          role="status"
-        >
-          {toast.message}
-        </div>
+      {feedback ? (
+        <InlineAlert message={feedback.message} variant={feedback.variant} />
       ) : null}
 
       <div className="space-y-2">
         <label
-          className="text-sm font-medium text-neutral-800"
+          className="text-foreground text-sm font-medium"
           htmlFor="username"
         >
           用户名
@@ -91,7 +88,7 @@ export function LoginForm() {
         <div className="relative">
           <UserRound
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400"
+            className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
           />
           <Input
             autoComplete="username"
@@ -106,7 +103,7 @@ export function LoginForm() {
 
       <div className="space-y-2">
         <label
-          className="text-sm font-medium text-neutral-800"
+          className="text-foreground text-sm font-medium"
           htmlFor="password"
         >
           密码
@@ -114,7 +111,7 @@ export function LoginForm() {
         <div className="relative">
           <LockKeyhole
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400"
+            className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
           />
           <Input
             autoComplete="current-password"
@@ -128,11 +125,11 @@ export function LoginForm() {
           <Button
             aria-label={showPassword ? "隐藏密码" : "显示密码"}
             aria-pressed={showPassword}
-            className="absolute top-1/2 right-0 -translate-y-1/2 text-neutral-500 hover:bg-transparent hover:text-neutral-900"
+            className="text-muted-foreground hover:text-primary absolute top-1/2 right-0 -translate-y-1/2 rounded-l-none"
             onClick={() => setShowPassword((current) => !current)}
             size="icon"
             type="button"
-            variant="outline"
+            variant="ghost"
           >
             {showPassword ? (
               <EyeOff aria-hidden="true" className="size-4" />

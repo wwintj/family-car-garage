@@ -5,6 +5,7 @@ import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import {
   PASSWORD_MAX_LENGTH,
@@ -22,13 +23,13 @@ function PasswordField({ id, label, autoComplete }: PasswordFieldProps) {
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium text-neutral-800" htmlFor={id}>
+      <label className="text-foreground text-sm font-medium" htmlFor={id}>
         {label}
       </label>
       <div className="relative">
         <LockKeyhole
           aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400"
+          className="text-subtle-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
         />
         <Input
           autoComplete={autoComplete}
@@ -41,11 +42,11 @@ function PasswordField({ id, label, autoComplete }: PasswordFieldProps) {
         <Button
           aria-label={isVisible ? `隐藏${label}` : `显示${label}`}
           aria-pressed={isVisible}
-          className="absolute top-1/2 right-0 -translate-y-1/2 text-neutral-500 hover:bg-transparent hover:text-neutral-900"
+          className="text-muted-foreground hover:text-primary absolute top-1/2 right-0 -translate-y-1/2 rounded-l-none"
           onClick={() => setIsVisible((current) => !current)}
           size="icon"
           type="button"
-          variant="outline"
+          variant="ghost"
         >
           {isVisible ? (
             <EyeOff aria-hidden="true" className="size-4" />
@@ -61,8 +62,8 @@ function PasswordField({ id, label, autoComplete }: PasswordFieldProps) {
 export function ChangePasswordForm() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [toast, setToast] = useState<{
-    kind: "error" | "success";
+  const [feedback, setFeedback] = useState<{
+    variant: "error" | "success";
     message: string;
   } | null>(null);
 
@@ -75,7 +76,7 @@ export function ChangePasswordForm() {
 
     const formData = new FormData(event.currentTarget);
     setIsSubmitting(true);
-    setToast(null);
+    setFeedback(null);
 
     try {
       const response = await fetch("/api/auth/change-password", {
@@ -95,22 +96,22 @@ export function ChangePasswordForm() {
       };
 
       if (!response.ok || !result.redirectTo) {
-        setToast({
-          kind: "error",
+        setFeedback({
+          variant: "error",
           message: result.message ?? "密码修改失败",
         });
         return;
       }
 
-      setToast({
-        kind: "success",
+      setFeedback({
+        variant: "success",
         message: result.message ?? "密码修改成功",
       });
       router.replace(result.redirectTo);
       router.refresh();
     } catch {
-      setToast({
-        kind: "error",
+      setFeedback({
+        variant: "error",
         message: "密码修改暂时不可用，请稍后重试",
       });
     } finally {
@@ -120,18 +121,8 @@ export function ChangePasswordForm() {
 
   return (
     <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
-      {toast ? (
-        <div
-          aria-live="assertive"
-          className={
-            toast.kind === "error"
-              ? "rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
-              : "rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-          }
-          role="status"
-        >
-          {toast.message}
-        </div>
+      {feedback ? (
+        <InlineAlert message={feedback.message} variant={feedback.variant} />
       ) : null}
 
       <PasswordField
@@ -150,7 +141,7 @@ export function ChangePasswordForm() {
         label="确认新密码"
       />
 
-      <p className="text-xs leading-5 text-neutral-500">
+      <p className="text-muted-foreground text-xs leading-5">
         {PASSWORD_MIN_LENGTH_MESSAGE}，最多 {PASSWORD_MAX_LENGTH}{" "}
         个字符，且不能全部为空白字符。
       </p>
