@@ -12,8 +12,9 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { ChangePasswordDialog } from "@/components/change-password-dialog";
 import { LogoutButton } from "@/components/logout-button";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
 import { getRoleLabel, type UserRole } from "@/lib/role-labels";
 import { cn } from "@/lib/utils";
@@ -65,17 +66,22 @@ function UserSummary({
   );
 }
 
-function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
+function AccountActions({
+  onChangePassword,
+}: {
+  onChangePassword: () => void;
+}) {
   return (
     <div className="space-y-2">
-      <Link
-        className={cn(buttonVariants({ variant: "outline" }), "w-full")}
-        href="/account/change-password"
-        onClick={onNavigate}
+      <Button
+        className="w-full"
+        onClick={onChangePassword}
+        type="button"
+        variant="outline"
       >
         <KeyRound aria-hidden="true" className="size-4" />
         修改密码
-      </Link>
+      </Button>
       <LogoutButton className="w-full" />
     </div>
   );
@@ -146,9 +152,15 @@ export function DashboardShell({
   role,
 }: DashboardShellProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [
+    shouldOpenChangePasswordAfterDrawer,
+    setShouldOpenChangePasswordAfterDrawer,
+  ] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasDrawerOpenRef = useRef(false);
+  const changePasswordFrameRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!isDrawerOpen) {
@@ -180,6 +192,25 @@ export function DashboardShell({
   }, [isDrawerOpen]);
 
   useEffect(() => {
+    if (isDrawerOpen || !shouldOpenChangePasswordAfterDrawer) {
+      return;
+    }
+
+    changePasswordFrameRef.current = window.requestAnimationFrame(() => {
+      changePasswordFrameRef.current = null;
+      setShouldOpenChangePasswordAfterDrawer(false);
+      setIsChangePasswordOpen(true);
+    });
+
+    return () => {
+      if (changePasswordFrameRef.current !== null) {
+        window.cancelAnimationFrame(changePasswordFrameRef.current);
+        changePasswordFrameRef.current = null;
+      }
+    };
+  }, [isDrawerOpen, shouldOpenChangePasswordAfterDrawer]);
+
+  useEffect(() => {
     const desktopMediaQuery = window.matchMedia("(min-width: 1024px)");
 
     function handleDesktopChange(event: MediaQueryListEvent) {
@@ -195,6 +226,11 @@ export function DashboardShell({
     };
   }, []);
 
+  function openChangePasswordFromDrawer() {
+    setShouldOpenChangePasswordAfterDrawer(true);
+    setIsDrawerOpen(false);
+  }
+
   return (
     <div className="bg-background min-h-dvh overflow-x-hidden">
       <aside className="border-border bg-surface fixed inset-y-0 left-0 hidden w-[264px] border-r lg:flex lg:flex-col">
@@ -206,7 +242,9 @@ export function DashboardShell({
         </div>
         <div className="border-border space-y-4 border-t p-4">
           <UserSummary displayName={displayName} role={role} />
-          <AccountActions />
+          <AccountActions
+            onChangePassword={() => setIsChangePasswordOpen(true)}
+          />
         </div>
       </aside>
 
@@ -267,11 +305,16 @@ export function DashboardShell({
             </div>
             <div className="border-border space-y-4 border-t p-4">
               <UserSummary displayName={displayName} role={role} />
-              <AccountActions onNavigate={() => setIsDrawerOpen(false)} />
+              <AccountActions onChangePassword={openChangePasswordFromDrawer} />
             </div>
           </aside>
         </div>
       ) : null}
+
+      <ChangePasswordDialog
+        onOpenChange={setIsChangePasswordOpen}
+        open={isChangePasswordOpen}
+      />
     </div>
   );
 }

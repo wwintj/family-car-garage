@@ -51,7 +51,10 @@ export default async function ChangePasswordPage() {
           </p>
         </div>
 
-        <ChangePasswordForm />
+        <ChangePasswordForm
+          mode="standalone"
+          mustChangePassword={session.user.mustChangePassword}
+        />
       </section>
     </main>
   );

@@ -75,9 +75,13 @@ describe("authentication UI theme", () => {
 
     for (const source of [loginForm, changePasswordForm]) {
       expect(source).toContain('method: "POST"');
-      expect(source).toContain("router.replace(result.redirectTo)");
       expect(source).toContain("router.refresh()");
     }
+
+    expect(loginForm).toContain("router.replace(result.redirectTo)");
+    expect(changePasswordForm).toContain(
+      "router.replace(successResult.redirectTo)",
+    );
   });
 
   it("uses ghost password controls that cannot submit forms", () => {

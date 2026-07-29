@@ -2,23 +2,44 @@
 
 import { useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH_MESSAGE,
 } from "@/lib/password-policy";
+import { cn } from "@/lib/utils";
+
+export type ChangePasswordSuccessResult = {
+  message: string;
+  redirectTo: string;
+};
+
+type ChangePasswordFormProps = {
+  mode?: "standalone" | "dialog";
+  mustChangePassword?: boolean;
+  onCancel?: () => void;
+  onPendingChange?: (isPending: boolean) => void;
+  onSuccess?: (result: ChangePasswordSuccessResult) => void;
+};
 
 type PasswordFieldProps = {
   id: string;
   label: string;
   autoComplete: "current-password" | "new-password";
+  initialFocus?: boolean;
 };
 
-function PasswordField({ id, label, autoComplete }: PasswordFieldProps) {
+function PasswordField({
+  id,
+  label,
+  autoComplete,
+  initialFocus = false,
+}: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
@@ -34,6 +55,7 @@ function PasswordField({ id, label, autoComplete }: PasswordFieldProps) {
         <Input
           autoComplete={autoComplete}
           className="pr-12 pl-10"
+          data-dialog-initial-focus={initialFocus ? "" : undefined}
           id={id}
           name={id}
           required
@@ -59,7 +81,13 @@ function PasswordField({ id, label, autoComplete }: PasswordFieldProps) {
   );
 }
 
-export function ChangePasswordForm() {
+export function ChangePasswordForm({
+  mode = "standalone",
+  mustChangePassword = false,
+  onCancel,
+  onPendingChange,
+  onSuccess,
+}: ChangePasswordFormProps = {}) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -76,6 +104,7 @@ export function ChangePasswordForm() {
 
     const formData = new FormData(event.currentTarget);
     setIsSubmitting(true);
+    onPendingChange?.(true);
     setFeedback(null);
 
     try {
@@ -103,11 +132,21 @@ export function ChangePasswordForm() {
         return;
       }
 
+      const successResult = {
+        message: result.message ?? "密码修改成功",
+        redirectTo: result.redirectTo,
+      };
+
+      if (onSuccess) {
+        onSuccess(successResult);
+        return;
+      }
+
       setFeedback({
         variant: "success",
-        message: result.message ?? "密码修改成功",
+        message: successResult.message,
       });
-      router.replace(result.redirectTo);
+      router.replace(successResult.redirectTo);
       router.refresh();
     } catch {
       setFeedback({
@@ -116,11 +155,15 @@ export function ChangePasswordForm() {
       });
     } finally {
       setIsSubmitting(false);
+      onPendingChange?.(false);
     }
   }
 
   return (
-    <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
+    <form
+      className={cn(mode === "standalone" && "mt-8", "space-y-5")}
+      onSubmit={handleSubmit}
+    >
       {feedback ? (
         <InlineAlert message={feedback.message} variant={feedback.variant} />
       ) : null}
@@ -128,6 +171,7 @@ export function ChangePasswordForm() {
       <PasswordField
         autoComplete="current-password"
         id="currentPassword"
+        initialFocus={mode === "dialog"}
         label="当前密码"
       />
       <PasswordField
@@ -146,9 +190,37 @@ export function ChangePasswordForm() {
         个字符，且不能全部为空白字符。
       </p>
 
-      <Button className="w-full" disabled={isSubmitting} type="submit">
-        {isSubmitting ? "正在保存…" : "修改密码"}
-      </Button>
+      {mode === "dialog" ? (
+        <div className="grid grid-cols-2 gap-3">
+          <Button
+            disabled={isSubmitting}
+            onClick={onCancel}
+            type="button"
+            variant="outline"
+          >
+            取消
+          </Button>
+          <Button disabled={isSubmitting} type="submit">
+            {isSubmitting ? "正在修改…" : "修改密码"}
+          </Button>
+        </div>
+      ) : mustChangePassword ? (
+        <Button className="w-full" disabled={isSubmitting} type="submit">
+          {isSubmitting ? "正在修改…" : "修改密码"}
+        </Button>
+      ) : (
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+            href="/dashboard"
+          >
+            返回后台
+          </Link>
+          <Button disabled={isSubmitting} type="submit">
+            {isSubmitting ? "正在修改…" : "修改密码"}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

@@ -80,13 +80,15 @@ describe("dashboard shell", () => {
   });
 
   it("exposes the shared change-password action outside role-filtered navigation", () => {
-    expect(accountActionsSource).toContain("<Link");
-    expect(accountActionsSource).toContain('href="/account/change-password"');
+    expect(accountActionsSource).toContain("<Button");
+    expect(accountActionsSource).toContain('type="button"');
+    expect(accountActionsSource).toContain("onClick={onChangePassword}");
     expect(accountActionsSource).toContain("修改密码");
     expect(accountActionsSource).toContain("<KeyRound");
     expect(accountActionsSource).toContain('aria-hidden="true"');
-    expect(accountActionsSource).toContain(
-      'buttonVariants({ variant: "outline" })',
+    expect(accountActionsSource).toContain('variant="outline"');
+    expect(accountActionsSource).not.toContain(
+      'href="/account/change-password"',
     );
     expect(accountActionsSource).not.toContain("role");
     expect(navigationSource).not.toContain("/account/change-password");
@@ -109,7 +111,7 @@ describe("dashboard shell", () => {
     );
   });
 
-  it("closes the mobile drawer when the change-password link is used", () => {
+  it("closes the mobile drawer before opening the shared change-password dialog", () => {
     const mobileUserArea = dashboardShell.slice(
       dashboardShell.lastIndexOf("<UserSummary"),
       dashboardShell.lastIndexOf("</aside>"),
@@ -117,9 +119,23 @@ describe("dashboard shell", () => {
 
     expect(mobileUserArea).toContain("<AccountActions");
     expect(mobileUserArea).toContain(
-      "onNavigate={() => setIsDrawerOpen(false)}",
+      "onChangePassword={openChangePasswordFromDrawer}",
     );
-    expect(accountActionsSource).toContain("onClick={onNavigate}");
+    expect(dashboardShell).toContain(
+      "setShouldOpenChangePasswordAfterDrawer(true)",
+    );
+    expect(dashboardShell).toContain("setIsDrawerOpen(false)");
+    expect(dashboardShell).toContain("window.requestAnimationFrame");
+    expect(dashboardShell).toContain("window.cancelAnimationFrame");
+    expect(dashboardShell).toContain("setIsChangePasswordOpen(true)");
+  });
+
+  it("renders one change-password dialog outside the mobile drawer", () => {
+    expect(dashboardShell.match(/<ChangePasswordDialog/g)).toHaveLength(1);
+    expect(dashboardShell).toContain("onOpenChange={setIsChangePasswordOpen}");
+    expect(dashboardShell.indexOf("<ChangePasswordDialog")).toBeGreaterThan(
+      dashboardShell.lastIndexOf(") : null}"),
+    );
   });
 
   it("marks the current navigation item accessibly", () => {
