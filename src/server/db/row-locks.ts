@@ -1,0 +1,35 @@
+import "server-only";
+
+import type { Prisma } from "@/generated/prisma/client";
+
+type RowLockClient = Pick<Prisma.TransactionClient, "$queryRaw">;
+
+export async function lockUserRow(
+  client: RowLockClient,
+  userId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\` FROM \`User\` WHERE \`id\` = ${userId} FOR UPDATE
+  `;
+}
+
+export async function lockSessionRow(
+  client: RowLockClient,
+  sessionId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`Session\`
+    WHERE \`id\` = ${sessionId}
+    FOR UPDATE
+  `;
+}
+
+export async function lockSystemStateRow(
+  client: RowLockClient,
+  stateId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\` FROM \`SystemState\` WHERE \`id\` = ${stateId} FOR UPDATE
+  `;
+}

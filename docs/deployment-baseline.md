@@ -29,8 +29,27 @@
 - 生产数据库用户：`family_car_garage_app`
 - 数据库和用户已经通过 aaPanel 手动创建。
 - 文档和仓库不得记录真实数据库密码。
-- 数据表未来由 Prisma migration 创建；当前阶段不创建业务模型或 migration。
-- Prisma 7 正式连接 MySQL 时需要配置对应的数据库驱动适配器；当前阶段仅建立 schema 和 CLI 基线，不实例化 Prisma Client。
+- 认证核心数据表由已生成的 Prisma migration 创建；当前阶段不执行 `migrate deploy` 或连接生产数据库。
+- Prisma 7 使用 `@prisma/adapter-mariadb` 和 `mariadb` 连接 MySQL，连接池上限默认是 `5`。
+- 应用 Prisma Client 和底层 MariaDB 连接池在单个 Node.js 进程内延迟创建并复用，不得按请求创建。
+
+## 认证运行参数
+
+- Session Cookie 名固定为 `fcg_session`。
+- Session 默认有效期为 `168` 小时。
+- 生产环境 Cookie 必须启用 `secure`，并保持 `httpOnly`、`sameSite=lax` 和根路径作用域。
+- `DATABASE_URL`、`DB_CONNECTION_LIMIT`、`SESSION_COOKIE_NAME` 和 `SESSION_TTL_HOURS` 由服务端环境校验模块读取。
+- 生产环境变量不得使用 `.env.example` 中的数据库占位凭据。
+- 生产环境必须显式设置 `APP_URL=https://car.zhec.org`；该值必须使用 HTTPS，且不能包含本地 hostname、凭据、query 或 fragment。
+- 生产环境 mutation 同源检查只信任经过 Zod 校验的 `APP_URL` canonical origin，不使用 `Host`、`X-Forwarded-Host` 或 `X-Forwarded-Proto` 决定可信来源。
+- 修改密码会在同一事务内撤销全部旧 Session 并创建新 Session，事务提交后再覆盖浏览器 Cookie。
+- 首次登录且 `mustChangePassword=true` 的用户只能修改密码、退出登录或读取必要的当前账户信息。
+
+## 安全记录与初始化
+
+- 固定 `global` 系统状态行通过事务内行锁保证超级管理员 Bootstrap 只能成功一次。
+- AuditLog 是追加式安全记录。应用层和数据库 Trigger 同时阻止普通更新和删除。拥有数据库 DDL 权限的服务器管理员仍可移除 Trigger，因此服务器 root 与数据库管理员权限属于最终信任边界。
+- 环境配置、日志、文档和审计 metadata 不得记录任何真实密钥、密码、Session Token 或数据库连接凭据。
 
 ## 进程
 

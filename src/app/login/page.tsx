@@ -1,10 +1,22 @@
 import Link from "next/link";
 import { ArrowLeft, CircleGauge, ShieldCheck } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { LoginForm } from "@/components/login-form";
 import { APP_NAME } from "@/lib/constants";
+import { getCurrentUser } from "@/server/auth/current-user";
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage() {
+  const user = await getCurrentUser();
+
+  if (user) {
+    redirect(
+      user.mustChangePassword ? "/account/change-password" : "/dashboard",
+    );
+  }
+
   return (
     <main className="grid min-h-screen lg:grid-cols-[1.05fr_0.95fr]">
       <section className="relative hidden overflow-hidden bg-neutral-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">

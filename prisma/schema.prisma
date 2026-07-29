@@ -6,3 +6,110 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+enum UserRole {
+  SUPER_ADMIN
+  FAMILY_ADMIN
+  MEMBER
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum LoginFailureReason {
+  INVALID_CREDENTIALS
+  ACCOUNT_DISABLED
+  ACCOUNT_LOCKED
+}
+
+enum AuditAction {
+  LOGIN_SUCCESS
+  LOGIN_FAILED
+  LOGOUT
+  PASSWORD_CHANGED
+  SUPER_ADMIN_BOOTSTRAPPED
+  SESSION_REVOKED
+}
+
+model User {
+  id                 String         @id @default(cuid()) @db.VarChar(30)
+  username           String         @unique @db.VarChar(32)
+  displayName        String         @db.VarChar(100)
+  passwordHash       String         @db.VarChar(512)
+  role               UserRole       @default(MEMBER)
+  status             UserStatus     @default(ACTIVE)
+  mustChangePassword Boolean        @default(true)
+  failedLoginCount   Int            @default(0)
+  lockedUntil        DateTime?      @db.DateTime(3)
+  lastLoginAt        DateTime?      @db.DateTime(3)
+  passwordChangedAt  DateTime?      @db.DateTime(3)
+  createdAt          DateTime       @default(now()) @db.DateTime(3)
+  updatedAt          DateTime       @updatedAt @db.DateTime(3)
+  sessions           Session[]
+  loginAttempts      LoginAttempt[]
+  auditLogs          AuditLog[]     @relation("AuditActor")
+  bootstrappedState  SystemState?   @relation("BootstrappedSuperAdmin")
+
+  @@index([role])
+  @@index([status])
+}
+
+model SystemState {
+  id                       String    @id @db.VarChar(32)
+  superAdminBootstrappedAt DateTime? @db.DateTime(3)
+  superAdminUserId         String?   @unique @db.VarChar(30)
+  createdAt                DateTime  @default(now()) @db.DateTime(3)
+  updatedAt                DateTime  @updatedAt @db.DateTime(3)
+  superAdmin               User?     @relation("BootstrappedSuperAdmin", fields: [superAdminUserId], references: [id], onDelete: Restrict)
+}
+
+model Session {
+  id         String    @id @default(cuid()) @db.VarChar(30)
+  userId     String    @db.VarChar(30)
+  tokenHash  String    @unique @db.Char(64)
+  expiresAt  DateTime  @db.DateTime(3)
+  createdAt  DateTime  @default(now()) @db.DateTime(3)
+  lastSeenAt DateTime  @default(now()) @db.DateTime(3)
+  revokedAt  DateTime? @db.DateTime(3)
+  ipAddress  String?   @db.VarChar(45)
+  userAgent  String?   @db.VarChar(512)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model LoginAttempt {
+  id            String              @id @default(cuid()) @db.VarChar(30)
+  userId        String?             @db.VarChar(30)
+  username      String              @db.VarChar(32)
+  success       Boolean
+  failureReason LoginFailureReason?
+  ipAddress     String?             @db.VarChar(45)
+  userAgent     String?             @db.VarChar(512)
+  createdAt     DateTime            @default(now()) @db.DateTime(3)
+  user          User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([username, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id          String      @id @default(cuid()) @db.VarChar(30)
+  actorUserId String?     @db.VarChar(30)
+  action      AuditAction
+  targetType  String      @db.VarChar(64)
+  targetId    String?     @db.VarChar(64)
+  metadata    Json?
+  ipAddress   String?     @db.VarChar(45)
+  createdAt   DateTime    @default(now()) @db.DateTime(3)
+  actor       User?       @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
