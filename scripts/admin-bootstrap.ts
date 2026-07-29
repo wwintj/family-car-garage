@@ -184,20 +184,24 @@ async function bootstrapSuperAdmin() {
   );
 }
 
-try {
-  await bootstrapSuperAdmin();
-} catch (error) {
-  const message =
-    error instanceof BootstrapInputError
-      ? error.message
-      : "超级管理员初始化失败，请检查数据库配置和连接状态";
-  process.stderr.write(`${message}\n`);
-  process.exitCode = 1;
-} finally {
-  if (prisma) {
-    await prisma.$disconnect().catch(() => {
-      process.stderr.write("数据库连接关闭失败\n");
-      process.exitCode = 1;
-    });
+async function main() {
+  try {
+    await bootstrapSuperAdmin();
+  } catch (error) {
+    const message =
+      error instanceof BootstrapInputError
+        ? error.message
+        : "超级管理员初始化失败，请检查数据库配置和连接状态";
+    process.stderr.write(`${message}\n`);
+    process.exitCode = 1;
+  } finally {
+    if (prisma) {
+      await prisma.$disconnect().catch(() => {
+        process.stderr.write("数据库连接关闭失败\n");
+        process.exitCode = 1;
+      });
+    }
   }
 }
+
+void main();
