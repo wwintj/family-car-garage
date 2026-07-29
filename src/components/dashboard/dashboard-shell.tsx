@@ -1,12 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CircleGauge, LayoutDashboard, Menu, Users, X } from "lucide-react";
+import {
+  CircleGauge,
+  KeyRound,
+  LayoutDashboard,
+  Menu,
+  Users,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { LogoutButton } from "@/components/logout-button";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
 import { getRoleLabel, type UserRole } from "@/lib/role-labels";
 import { cn } from "@/lib/utils";
@@ -54,6 +61,22 @@ function UserSummary({
           {getRoleLabel(role)}
         </p>
       </div>
+    </div>
+  );
+}
+
+function AccountActions({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="space-y-2">
+      <Link
+        className={cn(buttonVariants({ variant: "outline" }), "w-full")}
+        href="/account/change-password"
+        onClick={onNavigate}
+      >
+        <KeyRound aria-hidden="true" className="size-4" />
+        修改密码
+      </Link>
+      <LogoutButton className="w-full" />
     </div>
   );
 }
@@ -183,7 +206,7 @@ export function DashboardShell({
         </div>
         <div className="border-border space-y-4 border-t p-4">
           <UserSummary displayName={displayName} role={role} />
-          <LogoutButton className="w-full" />
+          <AccountActions />
         </div>
       </aside>
 
@@ -244,7 +267,7 @@ export function DashboardShell({
             </div>
             <div className="border-border space-y-4 border-t p-4">
               <UserSummary displayName={displayName} role={role} />
-              <LogoutButton className="w-full" />
+              <AccountActions onNavigate={() => setIsDrawerOpen(false)} />
             </div>
           </aside>
         </div>

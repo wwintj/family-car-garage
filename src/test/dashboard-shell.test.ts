@@ -18,6 +18,10 @@ const navigationSource = dashboardShell.slice(
   dashboardShell.indexOf("const NAVIGATION"),
   dashboardShell.indexOf("] as const;") + "] as const;".length,
 );
+const accountActionsSource = dashboardShell.slice(
+  dashboardShell.indexOf("function AccountActions"),
+  dashboardShell.indexOf("function DashboardNavigation"),
+);
 
 describe("dashboard authentication layout", () => {
   it("uses one cached dashboard authentication helper for layout and page", () => {
@@ -52,7 +56,7 @@ describe("dashboard shell", () => {
     expect(dashboardPage).not.toContain("LogoutButton");
     expect(dashboardPage).not.toContain("CircleGauge");
     expect(dashboardLayout).toContain("<DashboardShell");
-    expect(dashboardShell).toContain("<LogoutButton");
+    expect(accountActionsSource).toContain("<LogoutButton");
   });
 
   it("exposes overview to all roles and users only to super admins", () => {
@@ -73,6 +77,49 @@ describe("dashboard shell", () => {
     ]) {
       expect(navigationSource).not.toContain(unavailableItem);
     }
+  });
+
+  it("exposes the shared change-password action outside role-filtered navigation", () => {
+    expect(accountActionsSource).toContain("<Link");
+    expect(accountActionsSource).toContain('href="/account/change-password"');
+    expect(accountActionsSource).toContain("修改密码");
+    expect(accountActionsSource).toContain("<KeyRound");
+    expect(accountActionsSource).toContain('aria-hidden="true"');
+    expect(accountActionsSource).toContain(
+      'buttonVariants({ variant: "outline" })',
+    );
+    expect(accountActionsSource).not.toContain("role");
+    expect(navigationSource).not.toContain("/account/change-password");
+    expect(dashboardShell).not.toContain("账户设置");
+  });
+
+  it("places the shared account actions after both user summaries", () => {
+    expect(dashboardShell.match(/<AccountActions/g)).toHaveLength(2);
+    expect(dashboardShell.match(/<UserSummary/g)).toHaveLength(2);
+    expect(accountActionsSource.indexOf("修改密码")).toBeLessThan(
+      accountActionsSource.indexOf("<LogoutButton"),
+    );
+
+    const desktopUserArea = dashboardShell.slice(
+      dashboardShell.indexOf("<UserSummary"),
+      dashboardShell.indexOf("</aside>"),
+    );
+    expect(desktopUserArea.indexOf("<UserSummary")).toBeLessThan(
+      desktopUserArea.indexOf("<AccountActions"),
+    );
+  });
+
+  it("closes the mobile drawer when the change-password link is used", () => {
+    const mobileUserArea = dashboardShell.slice(
+      dashboardShell.lastIndexOf("<UserSummary"),
+      dashboardShell.lastIndexOf("</aside>"),
+    );
+
+    expect(mobileUserArea).toContain("<AccountActions");
+    expect(mobileUserArea).toContain(
+      "onNavigate={() => setIsDrawerOpen(false)}",
+    );
+    expect(accountActionsSource).toContain("onClick={onNavigate}");
   });
 
   it("marks the current navigation item accessibly", () => {
