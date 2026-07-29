@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { ToastProvider } from "@/components/ui/toast-provider";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 
 import "./globals.css";
@@ -22,7 +23,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-      <body>{children}</body>
+      <body>
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

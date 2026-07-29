@@ -1,75 +1,83 @@
-import { CircleGauge, ShieldCheck } from "lucide-react";
-import { redirect } from "next/navigation";
+import { CarFront, CircleCheck, ShieldCheck, UserRound } from "lucide-react";
 
-import { LogoutButton } from "@/components/logout-button";
-import { APP_NAME } from "@/lib/constants";
-import {
-  AuthenticationError,
-  PasswordChangeRequiredError,
-  requireUser,
-} from "@/server/auth/current-user";
+import { getRoleLabel } from "@/lib/role-labels";
+
+import { requireDashboardUser } from "./_lib/dashboard-auth";
 
 export const dynamic = "force-dynamic";
 
-const ROLE_LABELS = {
-  SUPER_ADMIN: "超级管理员",
-  FAMILY_ADMIN: "家庭管理员",
-  MEMBER: "家庭成员",
-} as const;
-
 export default async function DashboardPage() {
-  let authenticated;
+  const { user } = await requireDashboardUser();
 
-  try {
-    authenticated = await requireUser();
-  } catch (error) {
-    if (error instanceof PasswordChangeRequiredError) {
-      redirect("/account/change-password");
-    }
-
-    if (error instanceof AuthenticationError) {
-      redirect("/login");
-    }
-
-    throw error;
-  }
-  const { session } = authenticated;
+  const statusCards = [
+    {
+      label: "当前账户",
+      value: user.displayName,
+      icon: UserRound,
+      iconClassName: "bg-primary-soft text-primary",
+    },
+    {
+      label: "当前权限",
+      value: getRoleLabel(user.role),
+      icon: ShieldCheck,
+      iconClassName: "bg-primary-soft text-primary",
+    },
+    {
+      label: "系统状态",
+      value: "运行正常",
+      icon: CircleCheck,
+      iconClassName: "bg-success-soft text-success",
+    },
+  ] as const;
 
   return (
-    <main className="min-h-screen bg-neutral-100 px-5 py-8 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-col gap-5 border-b border-neutral-300 pb-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-full border border-neutral-300 bg-white shadow-sm">
-              <CircleGauge aria-hidden="true" className="size-4" />
-            </span>
-            <div>
-              <p className="font-medium tracking-wide text-neutral-950">
-                {APP_NAME}
-              </p>
-              <p className="text-xs text-neutral-500">家庭车辆管理系统</p>
-            </div>
-          </div>
-          <LogoutButton />
-        </header>
+    <div className="mx-auto w-full max-w-6xl">
+      <header>
+        <h1 className="text-foreground text-2xl font-semibold tracking-tight break-words sm:text-3xl">
+          欢迎回来，{user.displayName}
+        </h1>
+        <p className="text-muted-foreground mt-2 text-sm leading-6 sm:text-base">
+          这里是家庭车辆管理系统的管理中心。
+        </p>
+      </header>
 
-        <section className="mt-12 rounded-xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1.5 text-xs font-medium text-neutral-600">
-            <ShieldCheck aria-hidden="true" className="size-3.5" />
-            认证系统已启用
-          </div>
-          <h1 className="mt-5 text-3xl font-semibold tracking-tight text-neutral-950 sm:text-4xl">
-            欢迎，{session.user.displayName}
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-neutral-600">
-            当前角色：{ROLE_LABELS[session.user.role]}
-          </p>
-          <div className="mt-10 border-t border-neutral-200 pt-6 text-sm leading-6 text-neutral-500">
-            车辆业务模块尚未启用。当前页面仅用于确认认证与 Session
-            基础闭环正常。
-          </div>
-        </section>
-      </div>
-    </main>
+      <section
+        aria-label="账户与系统状态"
+        className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3"
+      >
+        {statusCards.map((card) => {
+          const Icon = card.icon;
+
+          return (
+            <article
+              className="border-border bg-surface min-w-0 rounded-xl border p-5 shadow-sm"
+              key={card.label}
+            >
+              <div
+                className={`flex size-10 items-center justify-center rounded-lg ${card.iconClassName}`}
+              >
+                <Icon aria-hidden="true" className="size-5" />
+              </div>
+              <p className="text-muted-foreground mt-5 text-sm">{card.label}</p>
+              <p className="text-foreground mt-1 truncate text-lg font-semibold">
+                {card.value}
+              </p>
+            </article>
+          );
+        })}
+      </section>
+
+      <section className="border-border bg-surface mt-6 rounded-xl border p-6 shadow-sm sm:p-8">
+        <div className="bg-primary-soft text-primary flex size-11 items-center justify-center rounded-xl">
+          <CarFront aria-hidden="true" className="size-5" />
+        </div>
+        <h2 className="text-foreground mt-5 text-lg font-semibold">
+          车辆管理功能即将启用
+        </h2>
+        <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
+          后台基础框架已经准备完成。下一阶段将先完善家庭成员与账户管理。
+        </p>
+      </section>
+    </div>
   );
 }

@@ -1,0 +1,154 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+function readSource(relativePath: string) {
+  return readFileSync(path.resolve(process.cwd(), relativePath), "utf8");
+}
+
+const dashboardLayout = readSource("src/app/dashboard/layout.tsx");
+const dashboardAuth = readSource("src/app/dashboard/_lib/dashboard-auth.ts");
+const dashboardPage = readSource("src/app/dashboard/page.tsx");
+const dashboardShell = readSource(
+  "src/components/dashboard/dashboard-shell.tsx",
+);
+const roleLabels = readSource("src/lib/role-labels.ts");
+const navigationSource = dashboardShell.slice(
+  dashboardShell.indexOf("const NAVIGATION"),
+  dashboardShell.indexOf("] as const;") + "] as const;".length,
+);
+
+describe("dashboard authentication layout", () => {
+  it("uses one cached dashboard authentication helper for layout and page", () => {
+    expect(dashboardLayout).toContain("requireDashboardUser()");
+    expect(dashboardPage).toContain("requireDashboardUser()");
+    expect(dashboardAuth).toContain("cache(async () =>");
+    expect(dashboardAuth).toContain("await requireUser()");
+    expect(dashboardAuth).not.toContain("getCurrentSession");
+  });
+
+  it("preserves the existing authentication redirects and unexpected errors", () => {
+    expect(dashboardAuth).toContain(
+      "error instanceof PasswordChangeRequiredError",
+    );
+    expect(dashboardAuth).toContain('redirect("/account/change-password")');
+    expect(dashboardAuth).toContain("error instanceof AuthenticationError");
+    expect(dashboardAuth).toContain('redirect("/login")');
+    expect(dashboardAuth).toContain("throw error");
+  });
+
+  it("passes only display name and role into the client shell", () => {
+    expect(dashboardLayout).toContain("displayName={user.displayName}");
+    expect(dashboardLayout).toContain("role={user.role}");
+    expect(dashboardLayout).not.toContain("session=");
+    expect(dashboardShell).not.toContain("requireUser");
+    expect(dashboardShell).not.toContain("getCurrentSession");
+  });
+});
+
+describe("dashboard shell", () => {
+  it("replaces the old page-local header and logout controls", () => {
+    expect(dashboardPage).not.toContain("LogoutButton");
+    expect(dashboardPage).not.toContain("CircleGauge");
+    expect(dashboardLayout).toContain("<DashboardShell");
+    expect(dashboardShell).toContain("<LogoutButton");
+  });
+
+  it("only exposes the implemented overview navigation", () => {
+    expect(navigationSource).toContain('label: "概览"');
+    expect(navigationSource).toContain('href: "/dashboard"');
+
+    for (const unavailableItem of [
+      "用户管理",
+      "车辆管理",
+      "保养维修",
+      "费用管理",
+      "提醒",
+      "附件",
+      "审计记录",
+      "系统设置",
+    ]) {
+      expect(navigationSource).not.toContain(unavailableItem);
+    }
+  });
+
+  it("marks the current navigation item accessibly", () => {
+    expect(dashboardShell).toContain(
+      'aria-current={isCurrent ? "page" : undefined}',
+    );
+    expect(dashboardShell).toContain("bg-primary-soft text-primary");
+  });
+
+  it("implements an accessible mobile menu trigger and drawer", () => {
+    expect(dashboardShell).toContain('aria-label="打开导航菜单"');
+    expect(dashboardShell).toContain("aria-expanded={isDrawerOpen}");
+    expect(dashboardShell).toContain('aria-controls="dashboard-mobile-drawer"');
+    expect(dashboardShell).toContain('role="dialog"');
+    expect(dashboardShell).toContain('aria-modal="true"');
+  });
+
+  it("closes the drawer via Escape, backdrop, and navigation", () => {
+    expect(dashboardShell).toContain('event.key === "Escape"');
+    expect(dashboardShell).toContain('aria-label="关闭导航菜单"');
+    expect(dashboardShell).toContain(
+      "onNavigate={() => setIsDrawerOpen(false)}",
+    );
+  });
+
+  it("locks body scrolling and restores focus after closing", () => {
+    expect(dashboardShell).toContain('document.body.style.overflow = "hidden"');
+    expect(dashboardShell).toContain(
+      "document.body.style.overflow = previousOverflow",
+    );
+    expect(dashboardShell).toContain("closeButtonRef.current?.focus()");
+    expect(dashboardShell).toContain("menuButtonRef.current?.focus()");
+    expect(dashboardShell).toContain(
+      'removeEventListener("keydown", handleKeyDown)',
+    );
+  });
+
+  it("uses a Unicode-safe avatar fallback", () => {
+    expect(dashboardShell).toContain(
+      'Array.from(displayName.trim())[0] ?? "家"',
+    );
+  });
+
+  it("uses shared role labels", () => {
+    expect(dashboardShell).toContain("getRoleLabel(role)");
+    expect(dashboardPage).toContain("getRoleLabel(user.role)");
+    expect(roleLabels).toContain('SUPER_ADMIN: "超级管理员"');
+    expect(roleLabels).toContain('FAMILY_ADMIN: "家庭管理员"');
+    expect(roleLabels).toContain('MEMBER: "家庭成员"');
+    expect(roleLabels).toContain('"未知角色"');
+  });
+});
+
+describe("dashboard overview", () => {
+  it("shows three real account and system status cards", () => {
+    expect(dashboardPage).toContain('label: "当前账户"');
+    expect(dashboardPage).toContain('label: "当前权限"');
+    expect(dashboardPage).toContain('label: "系统状态"');
+    expect(dashboardPage).toContain('value: "运行正常"');
+  });
+
+  it("shows the approved next-stage empty state", () => {
+    expect(dashboardPage).toContain("车辆管理功能即将启用");
+    expect(dashboardPage).toContain(
+      "后台基础框架已经准备完成。下一阶段将先完善家庭成员与账户管理。",
+    );
+  });
+
+  it("does not manufacture business statistics", () => {
+    for (const fakeStatistic of [
+      "车辆数量",
+      "本月费用",
+      "保养次数",
+      "待办数量",
+      "示例车辆",
+      "示例家庭成员",
+    ]) {
+      expect(dashboardPage).not.toContain(fakeStatistic);
+    }
+  });
+});

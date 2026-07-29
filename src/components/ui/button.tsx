@@ -13,6 +13,8 @@ const buttonVariants = cva(
           "border border-border bg-surface text-foreground hover:bg-primary-soft",
         ghost:
           "bg-transparent text-muted-foreground hover:bg-primary-soft hover:text-primary",
+        danger:
+          "bg-danger text-white shadow-sm hover:bg-danger/90 focus-visible:ring-danger",
       },
       size: {
         default: "h-11 px-5 py-2",
