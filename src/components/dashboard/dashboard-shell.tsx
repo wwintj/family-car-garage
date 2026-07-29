@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CircleGauge, LayoutDashboard, Menu, X } from "lucide-react";
+import { CircleGauge, LayoutDashboard, Menu, Users, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -22,6 +22,13 @@ const NAVIGATION = [
     href: "/dashboard",
     label: "概览",
     icon: LayoutDashboard,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+  },
+  {
+    href: "/dashboard/users",
+    label: "用户管理",
+    icon: Users,
+    roles: ["SUPER_ADMIN"],
   },
 ] as const;
 
@@ -51,13 +58,25 @@ function UserSummary({
   );
 }
 
-function DashboardNavigation({ onNavigate }: { onNavigate?: () => void }) {
+function DashboardNavigation({
+  onNavigate,
+  role,
+}: {
+  onNavigate?: () => void;
+  role: UserRole;
+}) {
   const pathname = usePathname();
+  const visibleNavigation = NAVIGATION.filter((item) =>
+    (item.roles as readonly UserRole[]).includes(role),
+  );
 
   return (
     <nav aria-label="后台导航" className="space-y-1">
-      {NAVIGATION.map((item) => {
-        const isCurrent = pathname === item.href;
+      {visibleNavigation.map((item) => {
+        const isCurrent =
+          item.href === "/dashboard"
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
 
         return (
@@ -160,7 +179,7 @@ export function DashboardShell({
           <Brand />
         </div>
         <div className="flex-1 px-4 py-6">
-          <DashboardNavigation />
+          <DashboardNavigation role={role} />
         </div>
         <div className="border-border space-y-4 border-t p-4">
           <UserSummary displayName={displayName} role={role} />
@@ -218,7 +237,10 @@ export function DashboardShell({
               </Button>
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-6">
-              <DashboardNavigation onNavigate={() => setIsDrawerOpen(false)} />
+              <DashboardNavigation
+                onNavigate={() => setIsDrawerOpen(false)}
+                role={role}
+              />
             </div>
             <div className="border-border space-y-4 border-t p-4">
               <UserSummary displayName={displayName} role={role} />

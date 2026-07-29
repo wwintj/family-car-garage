@@ -12,6 +12,7 @@ const toastProvider = readSource("src/components/ui/toast-provider.tsx");
 const logoutButton = readSource("src/components/logout-button.tsx");
 const button = readSource("src/components/ui/button.tsx");
 const confirmDialog = readSource("src/components/ui/confirm-dialog.tsx");
+const dialog = readSource("src/components/ui/dialog.tsx");
 const loginForm = readSource("src/components/login-form.tsx");
 const changePasswordForm = readSource(
   "src/components/change-password-form.tsx",
@@ -78,30 +79,32 @@ describe("logout feedback", () => {
 
 describe("shared confirmation dialog", () => {
   it("provides a semantic and labelled modal dialog", () => {
-    expect(confirmDialog).toContain('role="dialog"');
-    expect(confirmDialog).toContain('aria-modal="true"');
-    expect(confirmDialog).toContain("aria-labelledby={titleId}");
-    expect(confirmDialog).toContain(
+    expect(confirmDialog).toContain("<Dialog");
+    expect(dialog).toContain('role="dialog"');
+    expect(dialog).toContain('aria-modal="true"');
+    expect(dialog).toContain("aria-labelledby={titleId}");
+    expect(dialog).toContain(
       "aria-describedby={description ? descriptionId : undefined}",
     );
   });
 
   it("supports Escape, backdrop dismissal, and focus restoration", () => {
-    expect(confirmDialog).toContain('event.key === "Escape"');
-    expect(confirmDialog).toContain("event.target === event.currentTarget");
-    expect(confirmDialog).toContain("previouslyFocusedRef.current?.focus()");
+    expect(dialog).toContain('event.key === "Escape"');
+    expect(dialog).toContain("event.target === event.currentTarget");
+    expect(dialog).toContain("previouslyFocusedRef.current?.focus()");
   });
 
   it("traps forward and reverse tab navigation", () => {
-    expect(confirmDialog).toContain('event.key !== "Tab"');
-    expect(confirmDialog).toContain("event.shiftKey");
-    expect(confirmDialog).toContain("lastElement.focus()");
-    expect(confirmDialog).toContain("firstElement.focus()");
+    expect(dialog).toContain('event.key !== "Tab"');
+    expect(dialog).toContain("event.shiftKey");
+    expect(dialog).toContain("lastElement.focus()");
+    expect(dialog).toContain("firstElement.focus()");
   });
 
   it("prevents pending interactions and uses the danger button variant", () => {
     expect(confirmDialog).toContain("disabled={isPending}");
     expect(confirmDialog).toContain("if (!isPending)");
+    expect(confirmDialog).toContain("data-dialog-initial-focus");
     expect(confirmDialog).toContain(
       'variant={variant === "danger" ? "danger" : "default"}',
     );

@@ -1,13 +1,23 @@
 import { CarFront, CircleCheck, ShieldCheck, UserRound } from "lucide-react";
 
+import { DashboardNotice } from "@/components/dashboard/dashboard-notice";
 import { getRoleLabel } from "@/lib/role-labels";
 
 import { requireDashboardUser } from "./_lib/dashboard-auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    notice?: string | string[];
+  }>;
+}) {
   const { user } = await requireDashboardUser();
+  const requestedNotice = (await searchParams).notice;
+  const notice =
+    typeof requestedNotice === "string" ? requestedNotice : undefined;
 
   const statusCards = [
     {
@@ -32,6 +42,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl">
+      <DashboardNotice notice={notice} />
       <header>
         <h1 className="text-foreground text-2xl font-semibold tracking-tight break-words sm:text-3xl">
           欢迎回来，{user.displayName}

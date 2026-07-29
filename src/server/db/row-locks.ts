@@ -13,6 +13,17 @@ export async function lockUserRow(
   `;
 }
 
+export async function lockUserRows(
+  client: RowLockClient,
+  userIds: readonly string[],
+): Promise<void> {
+  const orderedUserIds = [...new Set(userIds)].sort();
+
+  for (const userId of orderedUserIds) {
+    await lockUserRow(client, userId);
+  }
+}
+
 export async function lockSessionRow(
   client: RowLockClient,
   sessionId: string,

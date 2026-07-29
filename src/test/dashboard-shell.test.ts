@@ -55,12 +55,14 @@ describe("dashboard shell", () => {
     expect(dashboardShell).toContain("<LogoutButton");
   });
 
-  it("only exposes the implemented overview navigation", () => {
+  it("exposes overview to all roles and users only to super admins", () => {
     expect(navigationSource).toContain('label: "概览"');
     expect(navigationSource).toContain('href: "/dashboard"');
+    expect(navigationSource).toContain('label: "用户管理"');
+    expect(navigationSource).toContain('href: "/dashboard/users"');
+    expect(navigationSource).toContain('roles: ["SUPER_ADMIN"]');
 
     for (const unavailableItem of [
-      "用户管理",
       "车辆管理",
       "保养维修",
       "费用管理",
@@ -78,6 +80,7 @@ describe("dashboard shell", () => {
       'aria-current={isCurrent ? "page" : undefined}',
     );
     expect(dashboardShell).toContain("bg-primary-soft text-primary");
+    expect(dashboardShell).toContain("pathname.startsWith(`${item.href}/`)");
   });
 
   it("implements an accessible mobile menu trigger and drawer", () => {
