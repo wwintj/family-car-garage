@@ -61,13 +61,27 @@ describe("energy record create transaction", () => {
     expect(create).toContain("transaction.energyRecordVersion.create");
     expect(create).toContain("versionNumber: 1");
     expect(create).toContain(
-      "versionCreateData(input, current.actor.id, null)",
+      "versionCreateData(input, current.actor.id, null, occurredAt)",
     );
     expect(create).toContain("AuditAction.ENERGY_RECORD_CREATED");
     expect(create).toContain("vehicleId:");
     expect(create).toContain("recordType:");
     expect(create).not.toMatch(/metadata:\s*\{[\s\S]*odometerKm:/);
     expect(create).not.toMatch(/metadata:\s*\{[\s\S]*totalCost:/);
+  });
+
+  it("uses one in-transaction server time and writes nullable fuel values safely", () => {
+    const create = service.slice(
+      service.indexOf("export async function createEnergyRecord"),
+      service.indexOf("export async function correctEnergyRecord"),
+    );
+
+    expect(create).toContain("input.occurredAt ?? new Date()");
+    expect(create).toContain("versionCreateData(input");
+    expect(service).toContain("input.odometerKm === null");
+    expect(service).toContain("input.quantity === null");
+    expect(service).not.toContain("new Prisma.Decimal(null)");
+    expect(service).not.toContain('new Prisma.Decimal("")');
   });
 });
 
@@ -98,6 +112,7 @@ describe("energy record correction transaction", () => {
     expect(correction).toContain("input.correctionReason");
     expect(correction).not.toMatch(/energyRecord(?:Version)?\.update/);
     expect(correction).not.toMatch(/energyRecord(?:Version)?\.delete/);
+    expect(correction).toContain("input.occurredAt");
   });
 
   it("rejects no-op corrections and maps unique version races without leaking Prisma errors", () => {

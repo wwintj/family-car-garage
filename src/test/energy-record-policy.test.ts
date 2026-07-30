@@ -144,4 +144,53 @@ describe("changed energy fields", () => {
       }),
     ).toEqual([]);
   });
+
+  it("compares nullable Decimals without coercion or null method calls", () => {
+    const nullableSnapshot = {
+      ...snapshot,
+      odometerKm: null,
+      quantity: null,
+    };
+
+    expect(
+      calculateChangedEnergyFields(nullableSnapshot, {
+        ...nullableSnapshot,
+      }),
+    ).toEqual([]);
+    expect(
+      calculateChangedEnergyFields(snapshot, {
+        ...snapshot,
+        odometerKm: null,
+        quantity: null,
+      }),
+    ).toEqual(["odometerKm", "quantity"]);
+    expect(
+      calculateChangedEnergyFields(nullableSnapshot, {
+        ...nullableSnapshot,
+        odometerKm: new Prisma.Decimal("12345.6"),
+        quantity: new Prisma.Decimal("45.320"),
+      }),
+    ).toEqual(["odometerKm", "quantity"]);
+  });
+
+  it("tracks standard, custom, and cleared fuel grade corrections", () => {
+    expect(
+      calculateChangedEnergyFields(snapshot, {
+        ...snapshot,
+        fuelGrade: "98#汽油",
+      }),
+    ).toEqual(["fuelGrade"]);
+    expect(
+      calculateChangedEnergyFields(snapshot, {
+        ...snapshot,
+        fuelGrade: "E10 95#",
+      }),
+    ).toEqual(["fuelGrade"]);
+    expect(
+      calculateChangedEnergyFields(snapshot, {
+        ...snapshot,
+        fuelGrade: null,
+      }),
+    ).toEqual(["fuelGrade"]);
+  });
 });

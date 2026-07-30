@@ -14,15 +14,18 @@ import { Dialog } from "@/components/ui/dialog";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useToast } from "@/components/ui/toast-provider";
 import type { EnergyRecordType } from "@/lib/energy-record-types";
+import type { VehiclePowertrain } from "@/lib/vehicle-types";
 
 export function CreateEnergyRecordDialog({
   type,
   vehicleId,
+  powertrain,
   open,
   onOpenChange,
 }: {
   type: EnergyRecordType;
   vehicleId: string;
+  powertrain: VehiclePowertrain;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -57,7 +60,7 @@ export function CreateEnergyRecordDialog({
           headers: {
             "Content-Type": "application/json",
           },
-          body: JSON.stringify(energyRecordPayload(type, form)),
+          body: JSON.stringify(energyRecordPayload(type, form, "create")),
         },
       );
       const message = await readEnergyApiMessage(
@@ -118,7 +121,9 @@ export function CreateEnergyRecordDialog({
           disabled={isPending}
           form={form}
           idPrefix="create-energy"
+          mode="create"
           onChange={setForm}
+          powertrain={powertrain}
           type={type}
         />
       </form>

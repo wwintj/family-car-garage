@@ -3,6 +3,9 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type { EnergyRecordVersionDto } from "@/lib/energy-record-types";
+import { summarizeEnergyRecords } from "@/server/energy-records/energy-record-queries";
+
 function readSource(relativePath: string) {
   return readFileSync(path.resolve(process.cwd(), relativePath), "utf8");
 }
@@ -43,9 +46,67 @@ describe("energy record server queries", () => {
   it("uses Prisma Decimal for sums, weighted prices, and per-record unit price", () => {
     expect(queries).toContain("new Prisma.Decimal(0)");
     expect(queries).toContain(".plus(");
-    expect(queries).toContain("totalCost.dividedBy(quantity)");
+    expect(queries).toContain("eligibleCost.dividedBy(quantity)");
     expect(queries).toContain("version.totalCost.dividedBy(version.quantity)");
+    expect(queries).toContain("record.currentVersion.quantity === null");
+    expect(queries).toContain("version.quantity === null");
     expect(queries).not.toMatch(/reduce\([^)]*Number/);
+  });
+
+  it("counts every record but excludes null-quantity costs from weighted price", () => {
+    function version(
+      quantity: string | null,
+      totalCost: string,
+    ): EnergyRecordVersionDto {
+      return {
+        id: `version-${quantity ?? "null"}`,
+        versionNumber: 1,
+        occurredAt: "2026-07-30T05:00:00.000Z",
+        odometerKm: null,
+        quantity,
+        totalCost,
+        unitPrice: null,
+        stationName: null,
+        locationName: null,
+        notes: null,
+        fuelGrade: null,
+        isFullTank: null,
+        chargingMode: null,
+        startSoc: null,
+        endSoc: null,
+        durationMinutes: null,
+        correctionReason: null,
+        createdByDisplayName: "测试用户",
+        createdAt: "2026-07-30T05:00:00.000Z",
+      };
+    }
+
+    const summary = summarizeEnergyRecords(
+      [
+        { type: "FUEL", currentVersion: version("10.000", "100.00") },
+        { type: "FUEL", currentVersion: version(null, "500.00") },
+        { type: "FUEL", currentVersion: version("20.000", "260.00") },
+      ],
+      "FUEL",
+    );
+
+    expect(summary).toEqual({
+      count: 3,
+      quantity: "30",
+      totalCost: "860.00",
+      unitPrice: "12.00",
+    });
+    expect(
+      summarizeEnergyRecords(
+        [{ type: "FUEL", currentVersion: version(null, "500.00") }],
+        "FUEL",
+      ),
+    ).toEqual({
+      count: 1,
+      quantity: "0",
+      totalCost: "500.00",
+      unitPrice: null,
+    });
   });
 
   it("uses authenticated force-dynamic pages and notFound isolation", () => {

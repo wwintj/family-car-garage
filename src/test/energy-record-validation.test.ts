@@ -18,7 +18,7 @@ const common = {
 const fuel = {
   type: "FUEL",
   ...common,
-  fuelGrade: " 95# ",
+  fuelGrade: " 95#汽油 ",
   isFullTank: true,
 };
 
@@ -39,7 +39,7 @@ describe("energy record validation", () => {
     expect(parsedFuel.stationName).toBe("示例站点");
     expect(parsedFuel.locationName).toBeNull();
     expect(parsedFuel.type === "FUEL" ? parsedFuel.fuelGrade : undefined).toBe(
-      "95#",
+      "95#汽油",
     );
     expect(
       parsedCharging.type === "CHARGING" ? parsedCharging.startSoc : undefined,
@@ -50,11 +50,7 @@ describe("energy record validation", () => {
   it("normalizes omitted optional fields to null for complete snapshots", () => {
     const parsedFuel = createEnergyRecordSchema.parse({
       type: "FUEL",
-      occurredAt: common.occurredAt,
-      odometerKm: common.odometerKm,
-      quantity: common.quantity,
       totalCost: common.totalCost,
-      isFullTank: false,
     });
     const parsedCharging = createEnergyRecordSchema.parse({
       type: "CHARGING",
@@ -65,6 +61,12 @@ describe("energy record validation", () => {
     });
 
     expect(parsedFuel.stationName).toBeNull();
+    expect(parsedFuel.occurredAt).toBeNull();
+    expect(parsedFuel.odometerKm).toBeNull();
+    expect(parsedFuel.quantity).toBeNull();
+    expect(
+      parsedFuel.type === "FUEL" ? parsedFuel.isFullTank : undefined,
+    ).toBeNull();
     expect(
       parsedFuel.type === "FUEL" ? parsedFuel.fuelGrade : undefined,
     ).toBeNull();
@@ -73,6 +75,43 @@ describe("energy record validation", () => {
         ? parsedCharging.chargingMode
         : undefined,
     ).toBeNull();
+  });
+
+  it("accepts the minimum fuel request with only total cost", () => {
+    expect(
+      createEnergyRecordSchema.parse({
+        type: "FUEL",
+        totalCost: "0",
+      }),
+    ).toMatchObject({
+      type: "FUEL",
+      occurredAt: null,
+      odometerKm: null,
+      quantity: null,
+      totalCost: "0",
+      fuelGrade: null,
+      isFullTank: null,
+      stationName: null,
+      locationName: null,
+      notes: null,
+    });
+  });
+
+  it("accepts explicit nulls for optional fuel create fields", () => {
+    expect(
+      createEnergyRecordSchema.safeParse({
+        type: "FUEL",
+        occurredAt: null,
+        odometerKm: null,
+        quantity: null,
+        totalCost: "360.00",
+        fuelGrade: null,
+        isFullTank: null,
+        stationName: null,
+        locationName: null,
+        notes: null,
+      }).success,
+    ).toBe(true);
   });
 
   it.each([
@@ -107,6 +146,32 @@ describe("energy record validation", () => {
     ).toBe(false);
   });
 
+  it("still validates optional fuel Decimal values when supplied", () => {
+    for (const input of [
+      { ...fuel, odometerKm: "1e3" },
+      { ...fuel, odometerKm: "12.34" },
+      { ...fuel, quantity: "0" },
+      { ...fuel, quantity: "12.3456" },
+    ]) {
+      expect(createEnergyRecordSchema.safeParse(input).success).toBe(false);
+    }
+  });
+
+  it("requires total cost and limits custom fuel grades to 30 characters", () => {
+    expect(
+      createEnergyRecordSchema.safeParse({
+        ...fuel,
+        totalCost: undefined,
+      }).success,
+    ).toBe(false);
+    expect(
+      createEnergyRecordSchema.safeParse({
+        ...fuel,
+        fuelGrade: "自".repeat(31),
+      }).success,
+    ).toBe(false);
+  });
+
   it("rejects extra and opposite-type fields", () => {
     expect(
       createEnergyRecordSchema.safeParse({ ...fuel, unexpected: true }).success,
@@ -133,6 +198,25 @@ describe("energy record validation", () => {
     }
   });
 
+  it.each(["occurredAt", "odometerKm", "quantity", "totalCost"] as const)(
+    "keeps charging %s required",
+    (field) => {
+      expect(
+        createEnergyRecordSchema.safeParse({
+          ...charging,
+          [field]: undefined,
+        }).success,
+      ).toBe(false);
+      expect(
+        correctEnergyRecordSchema.safeParse({
+          ...charging,
+          [field]: undefined,
+          correctionReason: "修正",
+        }).success,
+      ).toBe(false);
+    },
+  );
+
   it("rejects times more than five minutes in the future", () => {
     const future = new Date(Date.now() + 6 * 60 * 1_000).toISOString();
     expect(
@@ -157,5 +241,27 @@ describe("energy record validation", () => {
         }).success,
       ).toBe(false);
     }
+  });
+
+  it("allows nullable fuel correction snapshots but keeps occurredAt required", () => {
+    const correction = {
+      ...fuel,
+      odometerKm: null,
+      quantity: null,
+      fuelGrade: null,
+      isFullTank: null,
+      stationName: null,
+      locationName: null,
+      notes: null,
+      correctionReason: "补充资料",
+    };
+
+    expect(correctEnergyRecordSchema.safeParse(correction).success).toBe(true);
+    expect(
+      correctEnergyRecordSchema.safeParse({
+        ...correction,
+        occurredAt: null,
+      }).success,
+    ).toBe(false);
   });
 });

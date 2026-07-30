@@ -67,11 +67,14 @@ const versionSnapshotSelect = {
 
 function toSnapshot(
   input: CreateEnergyRecordInput | CorrectEnergyRecordInput,
+  occurredAt: Date,
 ): ComparableEnergySnapshot {
   return {
-    occurredAt: input.occurredAt,
-    odometerKm: new Prisma.Decimal(input.odometerKm),
-    quantity: new Prisma.Decimal(input.quantity),
+    occurredAt,
+    odometerKm:
+      input.odometerKm === null ? null : new Prisma.Decimal(input.odometerKm),
+    quantity:
+      input.quantity === null ? null : new Prisma.Decimal(input.quantity),
     totalCost: new Prisma.Decimal(input.totalCost),
     stationName: input.stationName,
     locationName: input.locationName,
@@ -89,9 +92,10 @@ function versionCreateData(
   input: CreateEnergyRecordInput | CorrectEnergyRecordInput,
   createdByUserId: string,
   correctionReason: string | null,
+  occurredAt: Date,
 ) {
   return {
-    ...toSnapshot(input),
+    ...toSnapshot(input, occurredAt),
     createdByUserId,
     correctionReason,
   };
@@ -214,6 +218,7 @@ export async function createEnergyRecord(
       current.vehicle,
       input.type,
     );
+    const occurredAt = input.occurredAt ?? new Date();
 
     const record = await transaction.energyRecord.create({
       data: {
@@ -228,7 +233,7 @@ export async function createEnergyRecord(
       data: {
         energyRecordId: record.id,
         versionNumber: 1,
-        ...versionCreateData(input, current.actor.id, null),
+        ...versionCreateData(input, current.actor.id, null, occurredAt),
       },
     });
     await appendAuditLog(
@@ -299,7 +304,7 @@ export async function correctEnergyRecord(
         throw new EnergyRecordError("RECORD_NOT_FOUND");
       }
 
-      const nextSnapshot = toSnapshot(input);
+      const nextSnapshot = toSnapshot(input, input.occurredAt);
       const changedFields = calculateChangedEnergyFields(
         latestVersion,
         nextSnapshot,
@@ -315,7 +320,12 @@ export async function correctEnergyRecord(
         data: {
           energyRecordId: record.id,
           versionNumber,
-          ...versionCreateData(input, current.actor.id, input.correctionReason),
+          ...versionCreateData(
+            input,
+            current.actor.id,
+            input.correctionReason,
+            input.occurredAt,
+          ),
         },
       });
       await appendAuditLog(

@@ -46,8 +46,8 @@ export function canCorrectEnergyRecord(
 
 export type ComparableEnergySnapshot = {
   occurredAt: Date;
-  odometerKm: Prisma.Decimal;
-  quantity: Prisma.Decimal;
+  odometerKm: Prisma.Decimal | null;
+  quantity: Prisma.Decimal | null;
   totalCost: Prisma.Decimal;
   stationName: string | null;
   locationName: string | null;

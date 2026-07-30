@@ -70,12 +70,13 @@ function mapVersion(
     id: version.id,
     versionNumber: version.versionNumber,
     occurredAt: version.occurredAt.toISOString(),
-    odometerKm: version.odometerKm.toString(),
-    quantity: version.quantity.toString(),
+    odometerKm: version.odometerKm?.toString() ?? null,
+    quantity: version.quantity?.toString() ?? null,
     totalCost: version.totalCost.toString(),
-    unitPrice: version.quantity.isZero()
-      ? null
-      : version.totalCost.dividedBy(version.quantity).toFixed(2),
+    unitPrice:
+      version.quantity === null || version.quantity.isZero()
+        ? null
+        : version.totalCost.dividedBy(version.quantity).toFixed(2),
     stationName: version.stationName,
     locationName: version.locationName,
     notes: version.notes,
@@ -91,7 +92,7 @@ function mapVersion(
   };
 }
 
-function summarize(
+export function summarizeEnergyRecords(
   records: Array<{
     type: "FUEL" | "CHARGING";
     currentVersion: EnergyRecordVersionDto;
@@ -100,11 +101,21 @@ function summarize(
 ): EnergySummaryDto {
   const matching = records.filter((record) => record.type === type);
   const quantity = matching.reduce(
-    (sum, record) => sum.plus(record.currentVersion.quantity),
+    (sum, record) =>
+      record.currentVersion.quantity === null
+        ? sum
+        : sum.plus(record.currentVersion.quantity),
     new Prisma.Decimal(0),
   );
   const totalCost = matching.reduce(
     (sum, record) => sum.plus(record.currentVersion.totalCost),
+    new Prisma.Decimal(0),
+  );
+  const eligibleCost = matching.reduce(
+    (sum, record) =>
+      record.currentVersion.quantity === null
+        ? sum
+        : sum.plus(record.currentVersion.totalCost),
     new Prisma.Decimal(0),
   );
 
@@ -114,7 +125,7 @@ function summarize(
     totalCost: totalCost.toFixed(2),
     unitPrice: quantity.isZero()
       ? null
-      : totalCost.dividedBy(quantity).toFixed(2),
+      : eligibleCost.dividedBy(quantity).toFixed(2),
   };
 }
 
@@ -192,8 +203,8 @@ export async function getVehicleEnergyPageForUser(
       status: vehicle.status,
     },
     records,
-    fuelSummary: summarize(records, "FUEL"),
-    chargingSummary: summarize(records, "CHARGING"),
+    fuelSummary: summarizeEnergyRecords(records, "FUEL"),
+    chargingSummary: summarizeEnergyRecords(records, "CHARGING"),
   };
 }
 

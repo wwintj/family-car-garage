@@ -3,6 +3,13 @@
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  getFuelGradeOptions,
+  OTHER_FUEL_GRADE,
+  resolveFuelGradeFormState,
+  resolveFuelGradeValue,
+  type FuelGradeFormOption,
+} from "@/lib/energy-record-fuel-grades";
 import type {
   EnergyRecordType,
   EnergyRecordVersionDto,
@@ -11,6 +18,7 @@ import {
   dateTimeLocalToIso,
   isoToDateTimeLocal,
 } from "@/lib/energy-record-format";
+import type { VehiclePowertrain } from "@/lib/vehicle-types";
 
 export type EnergyRecordFormState = {
   occurredAt: string;
@@ -20,7 +28,8 @@ export type EnergyRecordFormState = {
   stationName: string;
   locationName: string;
   notes: string;
-  fuelGrade: string;
+  fuelGradeOption: FuelGradeFormOption;
+  customFuelGrade: string;
   isFullTank: "" | "true" | "false";
   chargingMode: "" | "AC" | "DC";
   startSoc: string;
@@ -37,7 +46,8 @@ export function emptyEnergyRecordForm(): EnergyRecordFormState {
     stationName: "",
     locationName: "",
     notes: "",
-    fuelGrade: "",
+    fuelGradeOption: "",
+    customFuelGrade: "",
     isFullTank: "",
     chargingMode: "",
     startSoc: "",
@@ -48,16 +58,19 @@ export function emptyEnergyRecordForm(): EnergyRecordFormState {
 
 export function energyRecordFormFromVersion(
   version: EnergyRecordVersionDto,
+  powertrain: VehiclePowertrain,
 ): EnergyRecordFormState {
+  const fuelGrade = resolveFuelGradeFormState(powertrain, version.fuelGrade);
+
   return {
     occurredAt: isoToDateTimeLocal(version.occurredAt),
-    odometerKm: version.odometerKm,
-    quantity: version.quantity,
+    odometerKm: version.odometerKm ?? "",
+    quantity: version.quantity ?? "",
     totalCost: version.totalCost,
     stationName: version.stationName ?? "",
     locationName: version.locationName ?? "",
     notes: version.notes ?? "",
-    fuelGrade: version.fuelGrade ?? "",
+    ...fuelGrade,
     isFullTank:
       version.isFullTank === null ? "" : version.isFullTank ? "true" : "false",
     chargingMode: version.chargingMode ?? "",
@@ -75,15 +88,30 @@ function optionalInteger(value: string): number | null {
   return value === "" ? null : Number(value);
 }
 
+function optionalDecimal(value: string): string | null {
+  return value === "" ? null : value;
+}
+
+function optionalBoolean(value: EnergyRecordFormState["isFullTank"]) {
+  return value === "" ? null : value === "true";
+}
+
+export type EnergyRecordFormMode = "create" | "correction";
+
 export function energyRecordPayload(
   type: EnergyRecordType,
   form: EnergyRecordFormState,
+  mode: EnergyRecordFormMode,
 ) {
   const common = {
     type,
-    occurredAt: dateTimeLocalToIso(form.occurredAt),
-    odometerKm: form.odometerKm,
-    quantity: form.quantity,
+    occurredAt:
+      type === "FUEL" && mode === "create" && form.occurredAt === ""
+        ? null
+        : dateTimeLocalToIso(form.occurredAt),
+    odometerKm:
+      type === "FUEL" ? optionalDecimal(form.odometerKm) : form.odometerKm,
+    quantity: type === "FUEL" ? optionalDecimal(form.quantity) : form.quantity,
     totalCost: form.totalCost,
     stationName: optionalText(form.stationName),
     locationName: optionalText(form.locationName),
@@ -94,8 +122,11 @@ export function energyRecordPayload(
     ? {
         ...common,
         type: "FUEL" as const,
-        fuelGrade: optionalText(form.fuelGrade),
-        isFullTank: form.isFullTank === "true",
+        fuelGrade: resolveFuelGradeValue(
+          form.fuelGradeOption,
+          form.customFuelGrade,
+        ),
+        isFullTank: optionalBoolean(form.isFullTank),
       }
     : {
         ...common,
@@ -131,14 +162,22 @@ export function EnergyRecordFormFields({
   form,
   onChange,
   idPrefix,
+  mode,
+  powertrain,
   disabled = false,
 }: {
   type: EnergyRecordType;
   form: EnergyRecordFormState;
   onChange: (form: EnergyRecordFormState) => void;
   idPrefix: string;
+  mode: EnergyRecordFormMode;
+  powertrain: VehiclePowertrain;
   disabled?: boolean;
 }) {
+  const fuelGradeOptions = getFuelGradeOptions(powertrain);
+  const requiresOccurredAt = type === "CHARGING" || mode === "correction";
+  const requiresQuantityFields = type === "CHARGING";
+
   function update<Key extends keyof EnergyRecordFormState>(
     key: Key,
     value: EnergyRecordFormState[Key],
@@ -153,7 +192,7 @@ export function EnergyRecordFormFields({
           disabled={disabled}
           id={`${idPrefix}-occurred-at`}
           onChange={(event) => update("occurredAt", event.target.value)}
-          required
+          required={requiresOccurredAt}
           type="datetime-local"
           value={form.occurredAt}
         />
@@ -165,7 +204,7 @@ export function EnergyRecordFormFields({
           inputMode="decimal"
           onChange={(event) => update("odometerKm", event.target.value)}
           placeholder="12345.6"
-          required
+          required={requiresQuantityFields}
           value={form.odometerKm}
         />
       </Field>
@@ -179,7 +218,7 @@ export function EnergyRecordFormFields({
           inputMode="decimal"
           onChange={(event) => update("quantity", event.target.value)}
           placeholder={type === "FUEL" ? "45.320" : "52.600"}
-          required
+          required={requiresQuantityFields}
           value={form.quantity}
         />
       </Field>
@@ -198,14 +237,51 @@ export function EnergyRecordFormFields({
       {type === "FUEL" ? (
         <>
           <Field htmlFor={`${idPrefix}-fuel-grade`} label="油品标号">
-            <Input
+            <Select
               disabled={disabled}
               id={`${idPrefix}-fuel-grade`}
-              maxLength={30}
-              onChange={(event) => update("fuelGrade", event.target.value)}
-              placeholder="例如 95#"
-              value={form.fuelGrade}
-            />
+              onChange={(event) => {
+                const fuelGradeOption = event.target
+                  .value as FuelGradeFormOption;
+                onChange({
+                  ...form,
+                  fuelGradeOption,
+                  customFuelGrade:
+                    fuelGradeOption === OTHER_FUEL_GRADE
+                      ? form.customFuelGrade
+                      : "",
+                });
+              }}
+              value={form.fuelGradeOption}
+            >
+              <option value="">未填写</option>
+              {fuelGradeOptions.map((fuelGrade) => (
+                <option key={fuelGrade} value={fuelGrade}>
+                  {fuelGrade}
+                </option>
+              ))}
+              <option value={OTHER_FUEL_GRADE}>其他</option>
+            </Select>
+            {form.fuelGradeOption === OTHER_FUEL_GRADE ? (
+              <div className="space-y-2">
+                <label
+                  className="text-foreground text-sm font-medium"
+                  htmlFor={`${idPrefix}-custom-fuel-grade`}
+                >
+                  自定义油品标号
+                </label>
+                <Input
+                  disabled={disabled}
+                  id={`${idPrefix}-custom-fuel-grade`}
+                  maxLength={30}
+                  onChange={(event) =>
+                    update("customFuelGrade", event.target.value)
+                  }
+                  required
+                  value={form.customFuelGrade}
+                />
+              </div>
+            ) : null}
           </Field>
           <Field htmlFor={`${idPrefix}-full-tank`} label="是否加满">
             <Select
@@ -217,12 +293,9 @@ export function EnergyRecordFormFields({
                   event.target.value as EnergyRecordFormState["isFullTank"],
                 )
               }
-              required
               value={form.isFullTank}
             >
-              <option disabled value="">
-                请选择
-              </option>
+              <option value="">未填写</option>
               <option value="true">是</option>
               <option value="false">否</option>
             </Select>

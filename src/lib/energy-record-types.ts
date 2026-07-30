@@ -16,8 +16,8 @@ export type EnergyRecordVersionDto = {
   id: string;
   versionNumber: number;
   occurredAt: string;
-  odometerKm: string;
-  quantity: string;
+  odometerKm: string | null;
+  quantity: string | null;
   totalCost: string;
   unitPrice: string | null;
   stationName: string | null;

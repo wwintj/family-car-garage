@@ -33,15 +33,24 @@ function VersionSnapshot({
 }) {
   const details: Array<[string, string]> = [
     ["发生时间", formatEnergyDateTime(version.occurredAt)],
-    ["里程", `${formatDecimal(version.odometerKm)} km`],
+    [
+      "里程",
+      version.odometerKm === null
+        ? "未填写"
+        : `${formatDecimal(version.odometerKm)} km`,
+    ],
     [
       type === "FUEL" ? "加油量" : "充电量",
-      `${formatDecimal(version.quantity)} ${type === "FUEL" ? "L" : "kWh"}`,
+      version.quantity === null
+        ? "未填写"
+        : `${formatDecimal(version.quantity)} ${type === "FUEL" ? "L" : "kWh"}`,
     ],
     ["总费用", formatCny(version.totalCost)],
     [
       type === "FUEL" ? "每升价格" : "每度价格",
-      version.unitPrice ? formatCny(version.unitPrice) : "暂无",
+      version.unitPrice
+        ? `${formatCny(version.unitPrice)}/${type === "FUEL" ? "L" : "kWh"}`
+        : "暂无",
     ],
     [
       type === "FUEL" ? "加油站" : "充电站或运营商",
@@ -223,6 +232,7 @@ export function EnergyRecordDetail({
           currentVersion={currentVersion}
           onOpenChange={setIsCorrectOpen}
           open
+          powertrain={record.vehicle.powertrain}
           recordId={record.id}
           type={record.type}
           vehicleId={record.vehicle.id}

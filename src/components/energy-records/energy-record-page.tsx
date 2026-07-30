@@ -189,40 +189,108 @@ export function EnergyRecordPage({ data }: { data: VehicleEnergyPageDto }) {
                       {version.versionNumber > 1 ? " · 已更正" : ""}
                     </span>
                   </div>
-                  <p className="text-foreground mt-4 font-medium">
-                    {formatEnergyDateTime(version.occurredAt)}
-                  </p>
-                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <dt className="text-muted-foreground">里程</dt>
-                      <dd className="text-foreground mt-1">
-                        {formatDecimal(version.odometerKm)} km
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">数量</dt>
-                      <dd className="text-foreground mt-1">
-                        {formatDecimal(version.quantity)} {isFuel ? "L" : "kWh"}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">总费用</dt>
-                      <dd className="text-foreground mt-1">
-                        {formatCny(version.totalCost)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-muted-foreground">单位价格</dt>
-                      <dd className="text-foreground mt-1">
-                        {version.unitPrice
-                          ? formatCny(version.unitPrice)
-                          : "暂无"}
-                      </dd>
-                    </div>
-                  </dl>
-                  <p className="text-muted-foreground mt-4 truncate text-sm">
-                    {version.stationName ?? "未填写站点"}
-                  </p>
+                  {isFuel ? (
+                    <>
+                      <div className="mt-4 min-w-0">
+                        <p
+                          className={cn(
+                            "text-base font-semibold break-words",
+                            version.stationName
+                              ? "text-foreground"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {version.stationName ?? "未填写加油站"}
+                        </p>
+                        <p className="text-primary mt-2 text-2xl font-semibold tracking-tight">
+                          {formatCny(version.totalCost)}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "mt-4 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold",
+                          version.fuelGrade
+                            ? "bg-primary-soft text-primary"
+                            : "bg-surface-soft text-muted-foreground",
+                        )}
+                      >
+                        {version.fuelGrade ?? "油号未填写"}
+                      </span>
+                      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        <div className="col-span-2">
+                          <dt className="text-muted-foreground">时间</dt>
+                          <dd className="text-foreground mt-1">
+                            {formatEnergyDateTime(version.occurredAt)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">里程</dt>
+                          <dd className="text-foreground mt-1">
+                            {version.odometerKm === null
+                              ? "未填写"
+                              : `${formatDecimal(version.odometerKm)} km`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">加油量</dt>
+                          <dd className="text-foreground mt-1">
+                            {version.quantity === null
+                              ? "未填写"
+                              : `${formatDecimal(version.quantity)} L`}
+                          </dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-muted-foreground">单位价格</dt>
+                          <dd className="text-foreground mt-1">
+                            {version.unitPrice
+                              ? `${formatCny(version.unitPrice)}/L`
+                              : "暂无"}
+                          </dd>
+                        </div>
+                      </dl>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-foreground mt-4 font-medium">
+                        {formatEnergyDateTime(version.occurredAt)}
+                      </p>
+                      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                        <div>
+                          <dt className="text-muted-foreground">里程</dt>
+                          <dd className="text-foreground mt-1">
+                            {version.odometerKm === null
+                              ? "未填写"
+                              : `${formatDecimal(version.odometerKm)} km`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">数量</dt>
+                          <dd className="text-foreground mt-1">
+                            {version.quantity === null
+                              ? "未填写"
+                              : `${formatDecimal(version.quantity)} kWh`}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">总费用</dt>
+                          <dd className="text-foreground mt-1">
+                            {formatCny(version.totalCost)}
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted-foreground">单位价格</dt>
+                          <dd className="text-foreground mt-1">
+                            {version.unitPrice
+                              ? formatCny(version.unitPrice)
+                              : "暂无"}
+                          </dd>
+                        </div>
+                      </dl>
+                      <p className="text-muted-foreground mt-4 truncate text-sm">
+                        {version.stationName ?? "未填写站点"}
+                      </p>
+                    </>
+                  )}
                   <Link
                     className={cn(
                       buttonVariants({ variant: "outline" }),
@@ -245,6 +313,7 @@ export function EnergyRecordPage({ data }: { data: VehicleEnergyPageDto }) {
             if (!open) setCreateType(null);
           }}
           open
+          powertrain={vehicle.powertrain}
           vehicleId={vehicle.id}
         />
       ) : null}
@@ -254,6 +323,7 @@ export function EnergyRecordPage({ data }: { data: VehicleEnergyPageDto }) {
             if (!open) setCreateType(null);
           }}
           open
+          powertrain={vehicle.powertrain}
           vehicleId={vehicle.id}
         />
       ) : null}

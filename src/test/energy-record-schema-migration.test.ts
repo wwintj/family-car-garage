@@ -14,6 +14,13 @@ const migration = readFileSync(
   ),
   "utf8",
 );
+const optionalFuelFieldsMigration = readFileSync(
+  path.resolve(
+    process.cwd(),
+    "prisma/migrations/20260730195000_vehicle_2b1_optional_fuel_fields/migration.sql",
+  ),
+  "utf8",
+);
 
 const previousAuditActions = [
   "LOGIN_SUCCESS",
@@ -83,7 +90,39 @@ describe("Vehicle 2B energy record schema", () => {
     expect(schema).toContain("@db.Decimal(10, 1)");
     expect(schema).toContain("@db.Decimal(10, 3)");
     expect(schema).toContain("@db.Decimal(12, 2)");
+    expect(schema).toMatch(/odometerKm\s+Decimal\?\s+@db\.Decimal\(10, 1\)/);
+    expect(schema).toMatch(/quantity\s+Decimal\?\s+@db\.Decimal\(10, 3\)/);
+    expect(schema).toMatch(/totalCost\s+Decimal\s+@db\.Decimal\(12, 2\)/);
+    expect(schema).toMatch(/occurredAt\s+DateTime\s+@db\.DateTime\(3\)/);
     expect(schema).toContain("@@unique([energyRecordId, versionNumber])");
+  });
+});
+
+describe("Vehicle 2B.1 optional fuel field migration", () => {
+  it("only relaxes odometer and quantity nullability", () => {
+    expect(optionalFuelFieldsMigration).toContain(
+      "ALTER TABLE `EnergyRecordVersion`",
+    );
+    expect(optionalFuelFieldsMigration).toContain(
+      "MODIFY `odometerKm` DECIMAL(10,1) NULL",
+    );
+    expect(optionalFuelFieldsMigration).toContain(
+      "MODIFY `quantity` DECIMAL(10,3) NULL",
+    );
+    expect(optionalFuelFieldsMigration.match(/\bMODIFY\b/g)).toHaveLength(2);
+    expect(optionalFuelFieldsMigration).not.toMatch(
+      /\b(?:CREATE|DROP|DELETE|UPDATE|INSERT)\b/i,
+    );
+    expect(optionalFuelFieldsMigration).not.toMatch(
+      /TRIGGER|FOREIGN KEY|INDEX|AuditLog|AuditAction/i,
+    );
+  });
+
+  it("leaves the immutable Vehicle 2B migration contracts intact", () => {
+    expect(migration.match(/CREATE TRIGGER/g)).toHaveLength(4);
+    expect(migration.match(/ON DELETE RESTRICT/g)).toHaveLength(4);
+    expect(migration).toContain("'ENERGY_RECORD_CREATED'");
+    expect(migration).toContain("'ENERGY_RECORD_CORRECTED'");
   });
 });
 

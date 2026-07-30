@@ -206,8 +206,8 @@ model EnergyRecordVersion {
   energyRecordId   String        @db.VarChar(30)
   versionNumber    Int
   occurredAt       DateTime      @db.DateTime(3)
-  odometerKm       Decimal       @db.Decimal(10, 1)
-  quantity         Decimal       @db.Decimal(10, 3)
+  odometerKm       Decimal?      @db.Decimal(10, 1)
+  quantity         Decimal?      @db.Decimal(10, 3)
   totalCost        Decimal       @db.Decimal(12, 2)
   stationName      String?       @db.VarChar(120)
   locationName     String?       @db.VarChar(160)

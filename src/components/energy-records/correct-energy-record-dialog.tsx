@@ -18,12 +18,14 @@ import type {
   EnergyRecordType,
   EnergyRecordVersionDto,
 } from "@/lib/energy-record-types";
+import type { VehiclePowertrain } from "@/lib/vehicle-types";
 
 export function CorrectEnergyRecordDialog({
   currentVersion,
   type,
   vehicleId,
   recordId,
+  powertrain,
   open,
   onOpenChange,
 }: {
@@ -31,13 +33,14 @@ export function CorrectEnergyRecordDialog({
   type: EnergyRecordType;
   vehicleId: string;
   recordId: string;
+  powertrain: VehiclePowertrain;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [form, setForm] = useState(() =>
-    energyRecordFormFromVersion(currentVersion),
+    energyRecordFormFromVersion(currentVersion, powertrain),
   );
   const [correctionReason, setCorrectionReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +71,7 @@ export function CorrectEnergyRecordDialog({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            ...energyRecordPayload(type, form),
+            ...energyRecordPayload(type, form, "correction"),
             correctionReason,
           }),
         },
@@ -130,7 +133,9 @@ export function CorrectEnergyRecordDialog({
           disabled={isPending}
           form={form}
           idPrefix="correct-energy"
+          mode="correction"
           onChange={setForm}
+          powertrain={powertrain}
           type={type}
         />
         <div className="space-y-2">

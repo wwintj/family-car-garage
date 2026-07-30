@@ -42,7 +42,7 @@ function decimalString(options: {
     );
 }
 
-const occurredAtSchema = z
+const requiredOccurredAtSchema = z
   .string()
   .datetime({ offset: true, message: "发生时间格式不正确" })
   .transform((value) => new Date(value))
@@ -51,41 +51,66 @@ const occurredAtSchema = z
     "发生时间不能晚于当前时间 5 分钟以上",
   );
 
-const commonFields = {
-  occurredAt: occurredAtSchema,
-  odometerKm: decimalString({
-    label: "当前里程",
-    integerDigits: 9,
-    scale: 1,
-    allowZero: true,
-  }),
-  quantity: decimalString({
-    label: "数量",
-    integerDigits: 7,
-    scale: 3,
-    allowZero: false,
-  }),
-  totalCost: decimalString({
-    label: "总费用",
-    integerDigits: 10,
-    scale: 2,
-    allowZero: true,
-  }),
+const requiredOdometerSchema = decimalString({
+  label: "当前里程",
+  integerDigits: 9,
+  scale: 1,
+  allowZero: true,
+});
+const requiredQuantitySchema = decimalString({
+  label: "数量",
+  integerDigits: 7,
+  scale: 3,
+  allowZero: false,
+});
+const requiredTotalCostSchema = decimalString({
+  label: "总费用",
+  integerDigits: 10,
+  scale: 2,
+  allowZero: true,
+});
+
+const optionalFuelOccurredAtSchema = requiredOccurredAtSchema
+  .nullable()
+  .optional()
+  .default(null);
+const optionalFuelOdometerSchema = requiredOdometerSchema
+  .nullable()
+  .optional()
+  .default(null);
+const optionalFuelQuantitySchema = requiredQuantitySchema
+  .nullable()
+  .optional()
+  .default(null);
+
+const optionalCommonFields = {
   stationName: optionalText("站点", 120),
   locationName: optionalText("地点", 160),
   notes: optionalText("备注", 2_000),
 };
 
-const fuelFields = {
-  type: z.literal("FUEL"),
-  ...commonFields,
+const fuelOptionalFields = {
+  ...optionalCommonFields,
   fuelGrade: optionalText("油品标号", 30),
-  isFullTank: z.boolean(),
+  isFullTank: z.boolean().nullable().optional().default(null),
+};
+
+const fuelCreateFields = {
+  type: z.literal("FUEL"),
+  occurredAt: optionalFuelOccurredAtSchema,
+  odometerKm: optionalFuelOdometerSchema,
+  quantity: optionalFuelQuantitySchema,
+  totalCost: requiredTotalCostSchema,
+  ...fuelOptionalFields,
 };
 
 const chargingFields = {
   type: z.literal("CHARGING"),
-  ...commonFields,
+  occurredAt: requiredOccurredAtSchema,
+  odometerKm: requiredOdometerSchema,
+  quantity: requiredQuantitySchema,
+  totalCost: requiredTotalCostSchema,
+  ...optionalCommonFields,
   chargingMode: z.enum(["AC", "DC"]).nullable().optional().default(null),
   startSoc: z
     .number()
@@ -123,7 +148,7 @@ function addSocValidation(
   }
 }
 
-const fuelCreateSchema = z.object(fuelFields).strict();
+const fuelCreateSchema = z.object(fuelCreateFields).strict();
 const chargingCreateSchema = z
   .object(chargingFields)
   .strict()
@@ -142,7 +167,12 @@ const correctionReason = z
 
 const fuelCorrectionSchema = z
   .object({
-    ...fuelFields,
+    type: z.literal("FUEL"),
+    occurredAt: requiredOccurredAtSchema,
+    odometerKm: optionalFuelOdometerSchema,
+    quantity: optionalFuelQuantitySchema,
+    totalCost: requiredTotalCostSchema,
+    ...fuelOptionalFields,
     correctionReason,
   })
   .strict();
