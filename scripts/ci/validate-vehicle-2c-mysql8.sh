@@ -874,6 +874,7 @@ summary_rows="$(mysql_query "
 assert_equals "1|300.00|2|1650.00|3|1950.00" "$summary_rows" \
   "latest-version SQL summary matches the fixed 1/300, 2/1650, 3/1950 scenario"
 
+pnpm prisma:generate
 printf 'Running hard-gate service policy and transaction tests\n'
 pnpm exec vitest run src/test/service-record-*.test.ts
 
