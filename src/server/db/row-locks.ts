@@ -48,6 +48,45 @@ export async function lockVehicleRow(
   `;
 }
 
+export async function lockVehicleAccessRow(
+  client: RowLockClient,
+  vehicleId: string,
+  userId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`VehicleAccess\`
+    WHERE \`vehicleId\` = ${vehicleId} AND \`userId\` = ${userId}
+    FOR UPDATE
+  `;
+}
+
+export async function lockEnergyRecordRow(
+  client: RowLockClient,
+  recordId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`EnergyRecord\`
+    WHERE \`id\` = ${recordId}
+    FOR UPDATE
+  `;
+}
+
+export async function lockLatestEnergyRecordVersionRow(
+  client: RowLockClient,
+  recordId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`EnergyRecordVersion\`
+    WHERE \`energyRecordId\` = ${recordId}
+    ORDER BY \`versionNumber\` DESC
+    LIMIT 1
+    FOR UPDATE
+  `;
+}
+
 export async function lockSystemStateRow(
   client: RowLockClient,
   stateId: string,

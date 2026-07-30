@@ -42,16 +42,14 @@ describe("Vehicle 2A schema", () => {
   it("defines Vehicle and VehicleAccess with restricted relations", () => {
     expect(schema).toContain("model Vehicle {");
     expect(schema).toContain("model VehicleAccess {");
-    expect(schema).toContain("licensePlate String?           @unique");
-    expect(schema).toContain(
-      "vin          String?           @unique @db.Char(17)",
-    );
+    expect(schema).toMatch(/licensePlate\s+String\?\s+@unique/);
+    expect(schema).toMatch(/vin\s+String\?\s+@unique @db\.Char\(17\)/);
     expect(schema).toContain("@@unique([vehicleId, userId])");
     expect(schema).toContain("@@index([userId, vehicleId])");
     expect(
       schema.match(/onDelete: Restrict/g)?.length ?? 0,
     ).toBeGreaterThanOrEqual(4);
-    expect(schema).toContain("vehicleAccessGrants VehicleAccess[]");
+    expect(schema).toMatch(/vehicleAccessGrants\s+VehicleAccess\[\]/);
   });
 
   it("adds every approved vehicle audit action", () => {
