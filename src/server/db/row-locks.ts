@@ -36,6 +36,18 @@ export async function lockSessionRow(
   `;
 }
 
+export async function lockVehicleRow(
+  client: RowLockClient,
+  vehicleId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`Vehicle\`
+    WHERE \`id\` = ${vehicleId}
+    FOR UPDATE
+  `;
+}
+
 export async function lockSystemStateRow(
   client: RowLockClient,
   stateId: string,

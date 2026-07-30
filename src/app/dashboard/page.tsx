@@ -1,7 +1,10 @@
 import { CarFront, CircleCheck, ShieldCheck, UserRound } from "lucide-react";
+import Link from "next/link";
 
 import { DashboardNotice } from "@/components/dashboard/dashboard-notice";
+import { buttonVariants } from "@/components/ui/button";
 import { getRoleLabel } from "@/lib/role-labels";
+import { cn } from "@/lib/utils";
 
 import { requireDashboardUser } from "./_lib/dashboard-auth";
 
@@ -83,11 +86,17 @@ export default async function DashboardPage({
           <CarFront aria-hidden="true" className="size-5" />
         </div>
         <h2 className="text-foreground mt-5 text-lg font-semibold">
-          车辆管理功能即将启用
+          车辆管理已启用
         </h2>
         <p className="text-muted-foreground mt-2 max-w-2xl text-sm leading-6">
-          后台基础框架已经准备完成。下一阶段将先完善家庭成员与账户管理。
+          你可以查看车辆主档、状态和授权范围。
         </p>
+        <Link
+          className={cn(buttonVariants(), "mt-5")}
+          href="/dashboard/vehicles"
+        >
+          进入车辆管理
+        </Link>
       </section>
     </div>
   );

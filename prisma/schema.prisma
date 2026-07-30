@@ -35,26 +35,46 @@ enum AuditAction {
   USER_UPDATED
   USER_STATUS_CHANGED
   USER_PASSWORD_RESET
+  VEHICLE_CREATED
+  VEHICLE_UPDATED
+  VEHICLE_STATUS_CHANGED
+  VEHICLE_ACCESS_GRANTED
+  VEHICLE_ACCESS_REVOKED
+}
+
+enum VehiclePowertrain {
+  GASOLINE
+  DIESEL
+  BATTERY_ELECTRIC
+  PLUG_IN_HYBRID
+  HYBRID
+  RANGE_EXTENDED
+}
+
+enum VehicleStatus {
+  ACTIVE
+  ARCHIVED
 }
 
 model User {
-  id                 String         @id @default(cuid()) @db.VarChar(30)
-  username           String         @unique @db.VarChar(32)
-  displayName        String         @db.VarChar(100)
-  passwordHash       String         @db.VarChar(512)
-  role               UserRole       @default(MEMBER)
-  status             UserStatus     @default(ACTIVE)
-  mustChangePassword Boolean        @default(true)
-  failedLoginCount   Int            @default(0)
-  lockedUntil        DateTime?      @db.DateTime(3)
-  lastLoginAt        DateTime?      @db.DateTime(3)
-  passwordChangedAt  DateTime?      @db.DateTime(3)
-  createdAt          DateTime       @default(now()) @db.DateTime(3)
-  updatedAt          DateTime       @updatedAt @db.DateTime(3)
-  sessions           Session[]
-  loginAttempts      LoginAttempt[]
-  auditLogs          AuditLog[]     @relation("AuditActor")
-  bootstrappedState  SystemState?   @relation("BootstrappedSuperAdmin")
+  id                  String          @id @default(cuid()) @db.VarChar(30)
+  username            String          @unique @db.VarChar(32)
+  displayName         String          @db.VarChar(100)
+  passwordHash        String          @db.VarChar(512)
+  role                UserRole        @default(MEMBER)
+  status              UserStatus      @default(ACTIVE)
+  mustChangePassword  Boolean         @default(true)
+  failedLoginCount    Int             @default(0)
+  lockedUntil         DateTime?       @db.DateTime(3)
+  lastLoginAt         DateTime?       @db.DateTime(3)
+  passwordChangedAt   DateTime?       @db.DateTime(3)
+  createdAt           DateTime        @default(now()) @db.DateTime(3)
+  updatedAt           DateTime        @updatedAt @db.DateTime(3)
+  sessions            Session[]
+  loginAttempts       LoginAttempt[]
+  auditLogs           AuditLog[]      @relation("AuditActor")
+  bootstrappedState   SystemState?    @relation("BootstrappedSuperAdmin")
+  vehicleAccessGrants VehicleAccess[]
 
   @@index([role])
   @@index([status])
@@ -116,4 +136,38 @@ model AuditLog {
   @@index([action, createdAt])
   @@index([targetType, targetId])
   @@index([createdAt])
+}
+
+model Vehicle {
+  id           String            @id @default(cuid()) @db.VarChar(30)
+  name         String            @db.VarChar(80)
+  brand        String            @db.VarChar(80)
+  model        String            @db.VarChar(100)
+  modelYear    Int?
+  licensePlate String?           @unique @db.VarChar(32)
+  vin          String?           @unique @db.Char(17)
+  powertrain   VehiclePowertrain
+  color        String?           @db.VarChar(50)
+  purchaseDate DateTime?         @db.Date
+  notes        String?           @db.Text
+  status       VehicleStatus     @default(ACTIVE)
+  archivedAt   DateTime?         @db.DateTime(3)
+  createdAt    DateTime          @default(now()) @db.DateTime(3)
+  updatedAt    DateTime          @updatedAt @db.DateTime(3)
+  accessGrants VehicleAccess[]
+
+  @@index([status])
+  @@index([brand, model])
+}
+
+model VehicleAccess {
+  id        String   @id @default(cuid()) @db.VarChar(30)
+  vehicleId String   @db.VarChar(30)
+  userId    String   @db.VarChar(30)
+  createdAt DateTime @default(now()) @db.DateTime(3)
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([vehicleId, userId])
+  @@index([userId, vehicleId])
 }

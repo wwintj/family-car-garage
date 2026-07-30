@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  CarFront,
   CircleGauge,
   KeyRound,
   LayoutDashboard,
@@ -30,6 +31,12 @@ const NAVIGATION = [
     href: "/dashboard",
     label: "概览",
     icon: LayoutDashboard,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+  },
+  {
+    href: "/dashboard/vehicles",
+    label: "车辆管理",
+    icon: CarFront,
     roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
   },
   {

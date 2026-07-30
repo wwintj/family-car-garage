@@ -62,12 +62,16 @@ describe("dashboard shell", () => {
   it("exposes overview to all roles and users only to super admins", () => {
     expect(navigationSource).toContain('label: "概览"');
     expect(navigationSource).toContain('href: "/dashboard"');
+    expect(navigationSource).toContain('label: "车辆管理"');
+    expect(navigationSource).toContain('href: "/dashboard/vehicles"');
+    expect(navigationSource).toContain(
+      'roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"]',
+    );
     expect(navigationSource).toContain('label: "用户管理"');
     expect(navigationSource).toContain('href: "/dashboard/users"');
     expect(navigationSource).toContain('roles: ["SUPER_ADMIN"]');
 
     for (const unavailableItem of [
-      "车辆管理",
       "保养维修",
       "费用管理",
       "提醒",
@@ -198,11 +202,10 @@ describe("dashboard overview", () => {
     expect(dashboardPage).toContain('value: "运行正常"');
   });
 
-  it("shows the approved next-stage empty state", () => {
-    expect(dashboardPage).toContain("车辆管理功能即将启用");
-    expect(dashboardPage).toContain(
-      "后台基础框架已经准备完成。下一阶段将先完善家庭成员与账户管理。",
-    );
+  it("links to the enabled vehicle management area", () => {
+    expect(dashboardPage).toContain("车辆管理已启用");
+    expect(dashboardPage).toContain("进入车辆管理");
+    expect(dashboardPage).toContain('href="/dashboard/vehicles"');
   });
 
   it("does not manufacture business statistics", () => {

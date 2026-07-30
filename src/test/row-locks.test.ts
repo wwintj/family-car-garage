@@ -4,6 +4,7 @@ import {
   lockSessionRow,
   lockSystemStateRow,
   lockUserRow,
+  lockVehicleRow,
 } from "@/server/db/row-locks";
 
 function fakeRowLockClient() {
@@ -62,5 +63,19 @@ describe("parameterized MySQL row locks", () => {
       "SELECT `id` FROM `SystemState` WHERE `id` = ? FOR UPDATE",
     );
     expect(stateId).toBe("global");
+  });
+
+  it("locks a vehicle row with the ID as a query parameter", async () => {
+    const { client, queryRaw } = fakeRowLockClient();
+
+    await lockVehicleRow(client, "vehicle_1");
+
+    const [template, vehicleId] = queryRaw.mock.calls[0] ?? [];
+    const sql = Array.from(template as TemplateStringsArray)
+      .join("?")
+      .replace(/\s+/g, " ")
+      .trim();
+    expect(sql).toBe("SELECT `id` FROM `Vehicle` WHERE `id` = ? FOR UPDATE");
+    expect(vehicleId).toBe("vehicle_1");
   });
 });
