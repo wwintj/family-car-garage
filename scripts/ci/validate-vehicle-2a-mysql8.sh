@@ -707,7 +707,7 @@ pnpm prisma:validate
 pnpm prisma:generate
 pnpm lint
 pnpm typecheck
-pnpm test | tee "$TEST_OUTPUT"
+NO_COLOR=1 FORCE_COLOR=0 pnpm test | tee "$TEST_OUTPUT"
 grep -Eq 'Test Files[[:space:]]+33 passed' "$TEST_OUTPUT"
 grep -Eq 'Tests[[:space:]]+225 passed' "$TEST_OUTPUT"
 pnpm format:check
