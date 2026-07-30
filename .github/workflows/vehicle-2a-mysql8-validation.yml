@@ -21,14 +21,11 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: ci-root-only-password
-          MYSQL_DATABASE: family_car_garage_ci
-          MYSQL_USER: family_car_ci
-          MYSQL_PASSWORD: ci-app-only-password
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
         ports:
           - 3306/tcp
         options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root --password=ci-root-only-password"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=12
@@ -38,7 +35,6 @@ jobs:
       CI_MYSQL_HOST: 127.0.0.1
       CI_MYSQL_DATABASE: family_car_garage_ci
       CI_MYSQL_USER: family_car_ci
-      CI_MYSQL_PASSWORD: ci-app-only-password
 
     steps:
       - name: Checkout validation branch

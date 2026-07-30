@@ -21,13 +21,36 @@ for required_variable in \
   CI_MYSQL_HOST \
   CI_MYSQL_PORT \
   CI_MYSQL_DATABASE \
-  CI_MYSQL_USER \
-  CI_MYSQL_PASSWORD; do
+  CI_MYSQL_USER; do
   if [[ -z "${!required_variable:-}" ]]; then
     printf 'Required CI database setting is missing: %s\n' "$required_variable" >&2
     exit 1
   fi
 done
+
+CI_MYSQL_PASSWORD="$(openssl rand -hex 24)"
+printf '::add-mask::%s\n' "$CI_MYSQL_PASSWORD"
+
+mysql_root_exec() {
+  docker exec \
+    -i "$CI_MYSQL_CONTAINER_ID" \
+    mysql \
+    --protocol=TCP \
+    --host=127.0.0.1 \
+    --user=root \
+    --batch \
+    --skip-column-names
+}
+
+mysql_root_exec <<SQL
+SET GLOBAL log_bin_trust_function_creators = 1;
+CREATE DATABASE \`$CI_MYSQL_DATABASE\`
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+CREATE USER '$CI_MYSQL_USER'@'%' IDENTIFIED BY '$CI_MYSQL_PASSWORD';
+GRANT ALL PRIVILEGES ON \`$CI_MYSQL_DATABASE\`.* TO '$CI_MYSQL_USER'@'%';
+FLUSH PRIVILEGES;
+SQL
 
 export DATABASE_URL="mysql://${CI_MYSQL_USER}:${CI_MYSQL_PASSWORD}@${CI_MYSQL_HOST}:${CI_MYSQL_PORT}/${CI_MYSQL_DATABASE}"
 
