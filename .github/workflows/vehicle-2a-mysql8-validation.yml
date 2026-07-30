@@ -35,9 +35,7 @@ jobs:
 
     env:
       APP_URL: https://vehicle-2a-ci.example.invalid
-      CI_MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
       CI_MYSQL_HOST: 127.0.0.1
-      CI_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
       CI_MYSQL_DATABASE: family_car_garage_ci
       CI_MYSQL_USER: family_car_ci
       CI_MYSQL_PASSWORD: ci-app-only-password
@@ -67,3 +65,6 @@ jobs:
 
       - name: Run isolated MySQL 8 validation
         run: scripts/ci/validate-vehicle-2a-mysql8.sh
+        env:
+          CI_MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
+          CI_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
