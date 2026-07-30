@@ -901,12 +901,16 @@ if [[ "$drift_exit_code" -ne 0 ]]; then
 fi
 
 if [[ -s "$DRIFT_OUTPUT" ]]; then
-  printf 'Validation failed: drift output is not empty\n' >&2
-  sed -n '1,160p' "$DRIFT_OUTPUT" >&2
-  exit 1
+  drift_message="$(tr -d '\r\n' <"$DRIFT_OUTPUT")"
+
+  if [[ "$drift_message" != "No difference detected." ]]; then
+    printf 'Validation failed: drift output contains structural changes\n' >&2
+    sed -n '1,160p' "$DRIFT_OUTPUT" >&2
+    exit 1
+  fi
 fi
 
-printf 'PASS: schema drift check returned exit code 0 with empty output\n'
+printf 'PASS: schema drift check returned exit code 0 with no structural changes\n'
 printf 'INFO: six immutability triggers were independently verified as non-Prisma objects\n'
 
 printf 'Running complete application validation\n'
