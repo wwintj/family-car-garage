@@ -87,6 +87,32 @@ export async function lockLatestEnergyRecordVersionRow(
   `;
 }
 
+export async function lockServiceRecordRow(
+  client: RowLockClient,
+  recordId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`ServiceRecord\`
+    WHERE \`id\` = ${recordId}
+    FOR UPDATE
+  `;
+}
+
+export async function lockLatestServiceRecordVersionRow(
+  client: RowLockClient,
+  recordId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`ServiceRecordVersion\`
+    WHERE \`serviceRecordId\` = ${recordId}
+    ORDER BY \`versionNumber\` DESC
+    LIMIT 1
+    FOR UPDATE
+  `;
+}
+
 export async function lockSystemStateRow(
   client: RowLockClient,
   stateId: string,

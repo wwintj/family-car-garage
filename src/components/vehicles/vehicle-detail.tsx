@@ -8,6 +8,7 @@ import {
   Pencil,
   RotateCcw,
   Archive,
+  Wrench,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -163,6 +164,26 @@ export function VehicleDetail({
           >
             <BatteryCharging aria-hidden="true" className="size-4" />
             能源记录
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-foreground text-lg font-semibold">
+              维修与保养
+            </h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              查看维修、保养记录及其完整更正历史。
+            </p>
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/service`}
+          >
+            <Wrench aria-hidden="true" className="size-4" />
+            维修与保养
           </Link>
         </div>
       </section>
