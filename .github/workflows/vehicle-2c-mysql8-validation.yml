@@ -21,7 +21,7 @@ jobs:
       mysql:
         image: mysql:8.0
         env:
-          MYSQL_ROOT_PASSWORD: vehicle-2c-root-${{ github.run_id }}-${{ github.run_attempt }}
+          MYSQL_ROOT_PASSWORD: ${{ github.token }}
         ports:
           - 3306/tcp
         options: >-
@@ -35,7 +35,7 @@ jobs:
       CI_MYSQL_HOST: 127.0.0.1
       CI_MYSQL_DATABASE: family_car_garage_2c_ci
       CI_MYSQL_USER: family_car_2c_ci
-      CI_MYSQL_ROOT_PASSWORD: vehicle-2c-root-${{ github.run_id }}-${{ github.run_attempt }}
+      CI_MYSQL_ROOT_PASSWORD: ${{ github.token }}
 
     steps:
       - name: Mask one-time database credential

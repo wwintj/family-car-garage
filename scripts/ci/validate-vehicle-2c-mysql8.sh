@@ -694,6 +694,7 @@ INSERT INTO `User` (
   ),
   (
     'ci_2c_version_owner', 'ci_2c_version_owner', 'CI Version Owner',
+    'ci-placeholder-not-for-authentication',
     'SUPER_ADMIN', 'ACTIVE', false, 0,
     '2026-07-04 01:01:00.000', '2026-07-04 01:01:00.000'
   );
