@@ -47,7 +47,7 @@ jobs:
             mysql --no-defaults --protocol=SOCKET --user=root --skip-password \
             --execute="ALTER USER 'root'@'localhost' IDENTIFIED BY '$root_password';"
           docker exec -e MYSQL_PWD="$root_password" -i "$CI_MYSQL_CONTAINER_ID" \
-            mysql --protocol=TCP --host=127.0.0.1 --user=root \
+            mysql --no-defaults --protocol=SOCKET --user=root \
             --execute="SELECT 1;" >/dev/null
           printf 'CI_MYSQL_ROOT_PASSWORD=%s\n' "$root_password" >> "$GITHUB_ENV"
 

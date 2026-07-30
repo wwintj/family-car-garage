@@ -44,8 +44,8 @@ mysql_root_exec() {
     -e MYSQL_PWD="$CI_MYSQL_ROOT_PASSWORD" \
     -i "$CI_MYSQL_CONTAINER_ID" \
     mysql \
-    --protocol=TCP \
-    --host=127.0.0.1 \
+    --no-defaults \
+    --protocol=SOCKET \
     --user=root \
     --batch \
     --skip-column-names
