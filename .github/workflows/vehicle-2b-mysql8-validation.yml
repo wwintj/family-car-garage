@@ -1,0 +1,66 @@
+name: Vehicle 2B MySQL 8 Validation
+
+on:
+  push:
+    branches:
+      - validation/vehicle-2b-mysql8
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vehicle-2b-mysql8-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate energy migration and application
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      APP_URL: https://vehicle-2b-ci.example.invalid
+      CI_MYSQL_HOST: 127.0.0.1
+      CI_MYSQL_DATABASE: family_car_garage_ci
+      CI_MYSQL_USER: family_car_energy_ci
+
+    steps:
+      - name: Checkout validation branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.18.0
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.5.2 --activate
+          node --version
+          pnpm --version
+
+      - name: Install locked dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          test -z "$(git status --short --untracked-files=all)"
+
+      - name: Run isolated MySQL 8 validation
+        run: scripts/ci/validate-vehicle-2b-mysql8.sh
+        env:
+          CI_MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
+          CI_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
