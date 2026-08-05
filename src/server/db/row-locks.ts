@@ -113,6 +113,32 @@ export async function lockLatestServiceRecordVersionRow(
   `;
 }
 
+export async function lockServiceItemRow(
+  client: RowLockClient,
+  itemId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`ServiceItem\`
+    WHERE \`id\` = ${itemId}
+    FOR UPDATE
+  `;
+}
+
+export async function lockLatestServiceItemVersionRow(
+  client: RowLockClient,
+  itemId: string,
+): Promise<void> {
+  await client.$queryRaw<Array<{ id: string }>>`
+    SELECT \`id\`
+    FROM \`ServiceItemVersion\`
+    WHERE \`serviceItemId\` = ${itemId}
+    ORDER BY \`versionNumber\` DESC
+    LIMIT 1
+    FOR UPDATE
+  `;
+}
+
 export async function lockSystemStateRow(
   client: RowLockClient,
   stateId: string,

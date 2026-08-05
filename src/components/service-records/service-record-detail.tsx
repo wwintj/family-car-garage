@@ -5,6 +5,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { CorrectServiceRecordDialog } from "@/components/service-records/correct-service-record-dialog";
+import { ServiceItemSection } from "@/components/service-items/service-item-section";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { VehicleStatusBadge } from "@/components/vehicles/vehicle-status-badge";
 import {
@@ -17,6 +18,7 @@ import type {
   ServiceRecordDetailDto,
   ServiceRecordVersionDto,
 } from "@/lib/service-record-types";
+import type { ServiceItemSectionDto } from "@/lib/service-item-types";
 import { cn } from "@/lib/utils";
 
 function VersionSnapshot({
@@ -111,9 +113,11 @@ function VersionSnapshot({
 
 export function ServiceRecordDetail({
   canCorrect,
+  itemSection,
   record,
 }: {
   canCorrect: boolean;
+  itemSection: ServiceItemSectionDto;
   record: ServiceRecordDetailDto;
 }) {
   const [isCorrectOpen, setIsCorrectOpen] = useState(false);
@@ -181,6 +185,13 @@ export function ServiceRecordDetail({
           ))}
         </div>
       </section>
+
+      <ServiceItemSection
+        section={itemSection}
+        serviceRecordId={record.id}
+        vehicleId={record.vehicle.id}
+        vehicleStatus={record.vehicle.status}
+      />
 
       {isCorrectOpen ? (
         <CorrectServiceRecordDialog

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { ServiceRecordDetail } from "@/components/service-records/service-record-detail";
+import { getServiceItemSectionForUser } from "@/server/service-items/service-item-queries";
 import { getServiceRecordForUser } from "@/server/service-records/service-record-queries";
 
 import { requireDashboardUser } from "../../../../_lib/dashboard-auth";
@@ -34,9 +35,20 @@ export default async function ServiceRecordDetailPage({
     notFound();
   }
 
+  const itemSection = await getServiceItemSectionForUser(
+    { id: user.id, role: user.role },
+    vehicleId,
+    recordId,
+  );
+
+  if (!itemSection) {
+    notFound();
+  }
+
   return (
     <ServiceRecordDetail
       canCorrect={user.role === "SUPER_ADMIN"}
+      itemSection={itemSection}
       record={record}
     />
   );
