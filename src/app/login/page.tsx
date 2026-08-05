@@ -3,16 +3,29 @@ import { redirect } from "next/navigation";
 
 import { LoginForm } from "@/components/login-form";
 import { APP_NAME } from "@/lib/constants";
+import {
+  getAuthenticatedRedirect,
+  getSafeAuthenticatedCallbackUrl,
+} from "@/server/auth/authenticated-redirect";
 import { getCurrentUser } from "@/server/auth/current-user";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackUrl?: string | string[] }>;
+}) {
+  const requestedCallbackUrl = (await searchParams).callbackUrl;
+  const callbackUrl = getSafeAuthenticatedCallbackUrl(requestedCallbackUrl);
   const user = await getCurrentUser();
 
   if (user) {
     redirect(
-      user.mustChangePassword ? "/account/change-password" : "/dashboard",
+      getAuthenticatedRedirect({
+        callbackUrl,
+        mustChangePassword: user.mustChangePassword,
+      }),
     );
   }
 
@@ -85,7 +98,7 @@ export default async function LoginPage() {
             使用管理员提供的用户名和密码进入系统。
           </p>
 
-          <LoginForm />
+          <LoginForm callbackUrl={callbackUrl ?? undefined} />
         </div>
       </section>
     </main>

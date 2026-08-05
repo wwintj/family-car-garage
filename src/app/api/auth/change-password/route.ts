@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AuditAction } from "@/generated/prisma/client";
+import { DEFAULT_AUTHENTICATED_PATH } from "@/lib/auth-navigation";
 import { appendAuditLog } from "@/server/auth/audit";
 import {
   AuthenticationError,
@@ -175,7 +176,7 @@ export async function POST(request: NextRequest) {
     const response = jsonResponse(
       {
         message: "密码修改成功",
-        redirectTo: "/dashboard",
+        redirectTo: DEFAULT_AUTHENTICATED_PATH,
         revokedSessionCount: rotated.revokedSessionCount,
       },
       200,

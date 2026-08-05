@@ -9,7 +9,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import { LOGIN_FAILURE_MESSAGE } from "@/lib/auth-messages";
 
-export function LoginForm() {
+export function LoginForm({ callbackUrl }: { callbackUrl?: string }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -38,6 +38,7 @@ export function LoginForm() {
         body: JSON.stringify({
           username: formData.get("username"),
           password: formData.get("password"),
+          ...(callbackUrl ? { callbackUrl } : {}),
         }),
       });
       const result = (await response.json()) as {

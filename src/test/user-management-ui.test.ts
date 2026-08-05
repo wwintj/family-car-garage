@@ -9,6 +9,7 @@ function readSource(relativePath: string) {
 
 const page = readSource("src/app/dashboard/users/page.tsx");
 const dashboardPage = readSource("src/app/dashboard/page.tsx");
+const vehiclesPage = readSource("src/app/dashboard/vehicles/page.tsx");
 const shell = readSource("src/components/dashboard/dashboard-shell.tsx");
 const notice = readSource("src/components/dashboard/dashboard-notice.tsx");
 const management = readSource("src/components/users/user-management.tsx");
@@ -31,7 +32,8 @@ describe("user management page authorization", () => {
   });
 
   it("shows and clears the forbidden notice through a toast", () => {
-    expect(dashboardPage).toContain("<DashboardNotice");
+    expect(dashboardPage).toContain('requestedNotice === "users-forbidden"');
+    expect(vehiclesPage).toContain("<DashboardNotice");
     expect(notice).toContain('notice !== "users-forbidden"');
     expect(notice).toContain('toast.error("你没有权限访问用户管理")');
     expect(notice).toContain('router.replace("/dashboard"');

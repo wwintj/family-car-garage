@@ -6,6 +6,7 @@ import {
   LOGIN_FAILURE_STATUS,
 } from "@/lib/auth-messages";
 import { appendAuditLog } from "@/server/auth/audit";
+import { getAuthenticatedRedirect } from "@/server/auth/authenticated-redirect";
 import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/server/auth/password";
 import {
   resetLoginState,
@@ -61,7 +62,22 @@ export async function POST(request: NextRequest) {
     return loginFailureResponse();
   }
 
-  const parsed = loginRequestSchema.safeParse(rawBody);
+  let callbackUrl: unknown;
+  let loginBody = rawBody;
+
+  if (
+    typeof rawBody === "object" &&
+    rawBody !== null &&
+    !Array.isArray(rawBody) &&
+    "callbackUrl" in rawBody
+  ) {
+    const { callbackUrl: requestedCallbackUrl, ...credentials } =
+      rawBody as Record<string, unknown>;
+    callbackUrl = requestedCallbackUrl;
+    loginBody = credentials;
+  }
+
+  const parsed = loginRequestSchema.safeParse(loginBody);
 
   if (!parsed.success) {
     const username =
@@ -279,9 +295,10 @@ export async function POST(request: NextRequest) {
       return loginFailureResponse();
     }
 
-    const redirectTo = result.mustChangePassword
-      ? "/account/change-password"
-      : "/dashboard";
+    const redirectTo = getAuthenticatedRedirect({
+      callbackUrl,
+      mustChangePassword: result.mustChangePassword,
+    });
     const response = jsonResponse({ redirectTo }, 200);
     const env = getServerEnv();
     response.cookies.set(

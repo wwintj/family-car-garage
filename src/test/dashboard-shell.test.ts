@@ -24,7 +24,7 @@ const accountActionsSource = dashboardShell.slice(
 );
 
 describe("dashboard authentication layout", () => {
-  it("uses one cached dashboard authentication helper for layout and page", () => {
+  it("uses one cached dashboard authentication helper for layout and redirect page", () => {
     expect(dashboardLayout).toContain("requireDashboardUser()");
     expect(dashboardPage).toContain("requireDashboardUser()");
     expect(dashboardAuth).toContain("cache(async () =>");
@@ -38,7 +38,10 @@ describe("dashboard authentication layout", () => {
     );
     expect(dashboardAuth).toContain('redirect("/account/change-password")');
     expect(dashboardAuth).toContain("error instanceof AuthenticationError");
-    expect(dashboardAuth).toContain('redirect("/login")');
+    expect(dashboardAuth).toContain("getLoginUrl(");
+    expect(dashboardAuth).toContain(
+      "requestHeaders.get(AUTHENTICATED_REQUEST_PATH_HEADER)",
+    );
     expect(dashboardAuth).toContain("throw error");
   });
 
@@ -186,7 +189,6 @@ describe("dashboard shell", () => {
 
   it("uses shared role labels", () => {
     expect(dashboardShell).toContain("getRoleLabel(role)");
-    expect(dashboardPage).toContain("getRoleLabel(user.role)");
     expect(roleLabels).toContain('SUPER_ADMIN: "超级管理员"');
     expect(roleLabels).toContain('FAMILY_ADMIN: "家庭管理员"');
     expect(roleLabels).toContain('MEMBER: "家庭成员"');
@@ -194,30 +196,15 @@ describe("dashboard shell", () => {
   });
 });
 
-describe("dashboard overview", () => {
-  it("shows three real account and system status cards", () => {
-    expect(dashboardPage).toContain('label: "当前账户"');
-    expect(dashboardPage).toContain('label: "当前权限"');
-    expect(dashboardPage).toContain('label: "系统状态"');
-    expect(dashboardPage).toContain('value: "运行正常"');
-  });
-
-  it("links to the enabled vehicle management area", () => {
-    expect(dashboardPage).toContain("车辆管理已启用");
-    expect(dashboardPage).toContain("进入车辆管理");
-    expect(dashboardPage).toContain('href="/dashboard/vehicles"');
-  });
-
-  it("does not manufacture business statistics", () => {
-    for (const fakeStatistic of [
-      "车辆数量",
-      "本月费用",
-      "保养次数",
-      "待办数量",
-      "示例车辆",
-      "示例家庭成员",
-    ]) {
-      expect(dashboardPage).not.toContain(fakeStatistic);
-    }
+describe("dashboard default route", () => {
+  it("redirects on the server only after the shared authentication guard", () => {
+    expect(dashboardPage).toContain("await requireDashboardUser()");
+    expect(dashboardPage).toContain("DEFAULT_AUTHENTICATED_PATH");
+    expect(dashboardPage).toContain("redirect(");
+    expect(dashboardPage.indexOf("await requireDashboardUser()")).toBeLessThan(
+      dashboardPage.indexOf("redirect("),
+    );
+    expect(dashboardPage).not.toContain("useEffect");
+    expect(dashboardPage).not.toContain("router.");
   });
 });

@@ -131,7 +131,7 @@ describe("standalone change-password page", () => {
       "AuditAction.SESSION_REVOKED",
       "response.cookies.set",
       '"Cache-Control": "no-store"',
-      'redirectTo: "/dashboard"',
+      "redirectTo: DEFAULT_AUTHENTICATED_PATH",
     ]) {
       expect(api).toContain(contract);
     }
