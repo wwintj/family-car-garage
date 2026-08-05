@@ -1,0 +1,99 @@
+name: Vehicle 2D MySQL 8 Validation
+
+on:
+  push:
+    branches:
+      - validation/vehicle-2d-mysql8
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vehicle-2d-mysql8-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate service-item migration and application
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: family_car_garage_2d_ci
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root --skip-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      APP_URL: https://vehicle-2d-ci.example.invalid
+      CI_MYSQL_HOST: 127.0.0.1
+      CI_MYSQL_DATABASE: family_car_garage_2d_ci
+      CI_MYSQL_USER: family_car_2d_ci
+
+    steps:
+      - name: Initialize one-time application database credential
+        env:
+          CI_MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
+        run: |
+          app_password="$(openssl rand -hex 24)"
+          printf '::add-mask::%s\n' "$app_password"
+          docker exec -i "$CI_MYSQL_CONTAINER_ID" \
+            mysql --no-defaults --protocol=SOCKET --user=root --skip-password \
+            --execute="SET GLOBAL log_bin_trust_function_creators = 1; CREATE USER '$CI_MYSQL_USER'@'%' IDENTIFIED BY '$app_password'; GRANT CREATE, ALTER, INDEX, REFERENCES, TRIGGER, SELECT, INSERT, UPDATE, DELETE, CREATE TEMPORARY TABLES ON \`$CI_MYSQL_DATABASE\`.* TO '$CI_MYSQL_USER'@'%'; FLUSH PRIVILEGES;"
+          printf 'CI_MYSQL_PASSWORD=%s\n' "$app_password" >> "$GITHUB_ENV"
+
+      - name: Checkout validation branch
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.18.0
+          package-manager-cache: false
+
+      - name: Enable pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.5.2 --activate
+          node --version
+          pnpm --version
+
+      - name: Install locked dependencies
+        run: |
+          pnpm install --frozen-lockfile
+          test -z "$(git status --short --untracked-files=all)"
+
+      - name: Run isolated MySQL 8 validation
+        env:
+          CI_MYSQL_CONTAINER_ID: ${{ job.services.mysql.id }}
+          CI_MYSQL_PORT: ${{ job.services.mysql.ports[3306] }}
+        run: |
+          set -o pipefail
+          scripts/ci/validate-vehicle-2d-mysql8.sh 2>&1 \
+            | tee "$RUNNER_TEMP/vehicle-2d-validation.log"
+
+      - name: Scan validation log
+        if: always()
+        run: |
+          log_file="$RUNNER_TEMP/vehicle-2d-validation.log"
+          test -f "$log_file"
+          printf 'Validation log lines: '
+          wc -l < "$log_file"
+          printf 'Validation log bytes: '
+          wc -c < "$log_file"
+          if grep -Eqi \
+            'mysql://[^[:space:]]+:[^[:space:]@]+@|DATABASE_URL=|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|fcg_session=|passwordHash[=:]|tokenHash[=:]|Cookie:' \
+            "$log_file"; then
+            printf 'Sensitive output pattern detected in validation log\n' >&2
+            exit 1
+          fi
+          printf 'PASS: full validation log contains no sensitive patterns\n'
