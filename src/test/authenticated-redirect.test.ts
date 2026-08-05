@@ -191,14 +191,16 @@ describe("login and dashboard redirect integration", () => {
     expect(dashboardAuth).not.toContain('redirect("/login")');
   });
 
-  it("authenticates before performing the server-side dashboard redirect", () => {
+  it("authenticates before rendering the server-side dashboard overview", () => {
     expect(
       dashboardPage.indexOf("await requireDashboardUser()"),
     ).toBeGreaterThan(-1);
-    expect(dashboardPage.indexOf("redirect(")).toBeGreaterThan(
-      dashboardPage.indexOf("await requireDashboardUser()"),
-    );
-    expect(dashboardPage).toContain("DEFAULT_AUTHENTICATED_PATH");
+    expect(
+      dashboardPage.indexOf("await getDashboardOverview("),
+    ).toBeGreaterThan(dashboardPage.indexOf("await requireDashboardUser()"));
+    expect(dashboardPage).not.toContain("DEFAULT_AUTHENTICATED_PATH");
+    expect(dashboardPage).not.toContain("redirect(");
+    expect(dashboardPage).toContain("<DashboardOverview");
     expect(dashboardPage).not.toContain("useEffect");
     expect(dashboardPage).not.toContain("router.push");
     expect(dashboardPage).not.toContain("router.replace");

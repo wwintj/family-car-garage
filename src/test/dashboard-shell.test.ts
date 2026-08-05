@@ -197,13 +197,12 @@ describe("dashboard shell", () => {
 });
 
 describe("dashboard default route", () => {
-  it("redirects on the server only after the shared authentication guard", () => {
+  it("renders the authenticated overview without changing the login default", () => {
     expect(dashboardPage).toContain("await requireDashboardUser()");
-    expect(dashboardPage).toContain("DEFAULT_AUTHENTICATED_PATH");
-    expect(dashboardPage).toContain("redirect(");
-    expect(dashboardPage.indexOf("await requireDashboardUser()")).toBeLessThan(
-      dashboardPage.indexOf("redirect("),
-    );
+    expect(dashboardPage).toContain("await getDashboardOverview(");
+    expect(dashboardPage).toContain("<DashboardOverview");
+    expect(dashboardPage).not.toContain("DEFAULT_AUTHENTICATED_PATH");
+    expect(dashboardPage).not.toContain("redirect(");
     expect(dashboardPage).not.toContain("useEffect");
     expect(dashboardPage).not.toContain("router.");
   });
