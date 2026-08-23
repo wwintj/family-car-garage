@@ -34,6 +34,16 @@ describe("vehicle server queries", () => {
     expect(queries).not.toContain("tokenHash");
   });
 
+  it("uses Shanghai for createdAt without changing purchaseDate semantics", () => {
+    expect(queries).toContain(
+      "createdAt: formatBusinessDate(vehicle.createdAt)",
+    );
+    expect(queries).toContain(
+      "isoToBusinessDateTimeLocal(value.toISOString())",
+    );
+    expect(queries).toContain("formatDateOnly(vehicle.purchaseDate)");
+  });
+
   it("isolates ordinary users through VehicleAccess", () => {
     expect(queries).toContain("canViewAllVehicles(actor.role)");
     expect(queries).toContain("accessGrants:");

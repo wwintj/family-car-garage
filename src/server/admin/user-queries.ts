@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { BUSINESS_TIME_ZONE } from "@/lib/business-time";
 import type { ManagedUserDto } from "@/lib/user-management-types";
 import { getPrismaClient } from "@/server/db/prisma";
 
@@ -18,7 +19,7 @@ const managedUserSelect = {
 } satisfies Prisma.UserSelect;
 
 const shanghaiDateTimeFormatter = new Intl.DateTimeFormat("zh-CN", {
-  timeZone: "Asia/Shanghai",
+  timeZone: BUSINESS_TIME_ZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",

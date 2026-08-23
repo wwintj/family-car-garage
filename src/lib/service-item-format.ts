@@ -1,9 +1,5 @@
+import { formatBusinessDateTime } from "@/lib/business-time";
 import { formatCny } from "@/lib/energy-record-format";
-
-const SERVICE_ITEM_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 export function formatServiceItemQuantity(value: string): string {
   if (!value.includes(".")) {
@@ -19,7 +15,7 @@ export function formatServiceItemCost(value: string | null): string {
 }
 
 export function formatServiceItemCreatedAt(value: string): string {
-  return SERVICE_ITEM_DATE_TIME_FORMATTER.format(new Date(value));
+  return formatBusinessDateTime(value);
 }
 
 export function getSafePurchaseUrl(value: string | null): string | null {

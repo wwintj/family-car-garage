@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { Prisma } from "@/generated/prisma/client";
+import { isoToBusinessDateTimeLocal } from "@/lib/business-time";
 import type {
   VehicleAccessUserDto,
   VehicleDetailDto,
@@ -37,8 +38,12 @@ const vehicleDetailSelect = {
   updatedAt: true,
 } satisfies Prisma.VehicleSelect;
 
-function formatDate(value: Date): string {
+function formatDateOnly(value: Date): string {
   return value.toISOString().slice(0, 10);
+}
+
+function formatBusinessDate(value: Date): string {
+  return isoToBusinessDateTimeLocal(value.toISOString()).slice(0, 10);
 }
 
 function mapVehicleListItem(
@@ -46,7 +51,7 @@ function mapVehicleListItem(
 ): VehicleListItemDto {
   return {
     ...vehicle,
-    createdAt: formatDate(vehicle.createdAt),
+    createdAt: formatBusinessDate(vehicle.createdAt),
   };
 }
 
@@ -99,7 +104,7 @@ export async function getVehicleForUser(
     vin: vehicle.vin,
     color: vehicle.color,
     purchaseDate: vehicle.purchaseDate
-      ? formatDate(vehicle.purchaseDate)
+      ? formatDateOnly(vehicle.purchaseDate)
       : null,
     notes: vehicle.notes,
     archivedAt: vehicle.archivedAt ? vehicle.archivedAt.toISOString() : null,

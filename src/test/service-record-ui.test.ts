@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   emptyServiceRecordForm,
@@ -114,6 +114,19 @@ describe("service record UI", () => {
 });
 
 describe("service record form state and payload", () => {
+  it("uses the current Shanghai time for a new record", () => {
+    vi.useFakeTimers();
+
+    try {
+      vi.setSystemTime(new Date("2026-07-31T16:00:00.000Z"));
+      expect(emptyServiceRecordForm("MAINTENANCE").occurredAt).toBe(
+        "2026-08-01T00:00",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("allows a cleared create time and optional fields", () => {
     const payload = serviceRecordPayload(
       {
@@ -158,10 +171,25 @@ describe("service record form state and payload", () => {
   it("prefills historical custom titles without rewriting", () => {
     expect(serviceRecordFormFromVersion(customVersion)).toMatchObject({
       type: "MAINTENANCE",
+      occurredAt: "2026-07-30T13:00",
       odometerKm: "",
       itemOption: CUSTOM_SERVICE_ITEM_VALUE,
       customItemTitle: "经典车专项整备",
       providerName: "",
     });
+  });
+
+  it("submits datetime-local values as Shanghai business time", () => {
+    const payload = serviceRecordPayload(
+      {
+        ...emptyServiceRecordForm("MAINTENANCE"),
+        occurredAt: "2026-07-30T13:00",
+        itemOption: "更换机油",
+        totalCost: "680.00",
+      },
+      "create",
+    );
+
+    expect(payload.occurredAt).toBe("2026-07-30T05:00:00.000Z");
   });
 });

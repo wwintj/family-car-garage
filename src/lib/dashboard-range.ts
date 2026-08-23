@@ -1,16 +1,18 @@
+import {
+  BUSINESS_UTC_OFFSET_MINUTES,
+  formatBusinessDateTime,
+} from "@/lib/business-time";
+
 export type DashboardRange = "month" | "year" | "all";
 
-export const DASHBOARD_BUSINESS_TIME_ZONE = "Asia/Shanghai";
-export const DASHBOARD_BUSINESS_UTC_OFFSET_MINUTES = 8 * 60;
+export {
+  BUSINESS_TIME_ZONE as DASHBOARD_BUSINESS_TIME_ZONE,
+  BUSINESS_UTC_OFFSET_MINUTES as DASHBOARD_BUSINESS_UTC_OFFSET_MINUTES,
+} from "@/lib/business-time";
 
 const MILLISECONDS_PER_MINUTE = 60 * 1000;
 const DASHBOARD_BUSINESS_UTC_OFFSET_MILLISECONDS =
-  DASHBOARD_BUSINESS_UTC_OFFSET_MINUTES * MILLISECONDS_PER_MINUTE;
-const DASHBOARD_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: DASHBOARD_BUSINESS_TIME_ZONE,
-});
+  BUSINESS_UTC_OFFSET_MINUTES * MILLISECONDS_PER_MINUTE;
 
 export type DashboardPeriod = {
   range: DashboardRange;
@@ -87,7 +89,5 @@ export function isWithinDashboardPeriod(
 }
 
 export function formatDashboardDateTime(value: string | Date): string {
-  return DASHBOARD_DATE_TIME_FORMATTER.format(
-    typeof value === "string" ? new Date(value) : value,
-  );
+  return formatBusinessDateTime(value);
 }

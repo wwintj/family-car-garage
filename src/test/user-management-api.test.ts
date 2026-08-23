@@ -144,7 +144,7 @@ describe("user list query contract", () => {
     expect(formatShanghaiDateTime(new Date("2026-07-29T14:35:00.000Z"))).toBe(
       "2026-07-29 22:35",
     );
-    expect(queries).toContain('timeZone: "Asia/Shanghai"');
+    expect(queries).toContain("timeZone: BUSINESS_TIME_ZONE");
     expect(queries).toContain('"尚未登录"');
   });
 });

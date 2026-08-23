@@ -1,3 +1,4 @@
+import { formatBusinessDateTime } from "@/lib/business-time";
 import {
   dateTimeLocalToIso,
   formatCny,
@@ -5,13 +6,8 @@ import {
   isoToDateTimeLocal,
 } from "@/lib/energy-record-format";
 
-const SERVICE_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-
 export function formatServiceDateTime(value: string): string {
-  return SERVICE_DATE_TIME_FORMATTER.format(new Date(value));
+  return formatBusinessDateTime(value);
 }
 
 export function formatServiceOdometer(value: string | null): string {

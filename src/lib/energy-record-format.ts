@@ -1,11 +1,12 @@
+import {
+  businessDateTimeLocalToIso,
+  formatBusinessDateTime,
+  isoToBusinessDateTimeLocal,
+} from "@/lib/business-time";
+
 const CNY_FORMATTER = new Intl.NumberFormat("zh-CN", {
   style: "currency",
   currency: "CNY",
-});
-
-const LOCAL_DATE_TIME_FORMATTER = new Intl.DateTimeFormat("zh-CN", {
-  dateStyle: "medium",
-  timeStyle: "short",
 });
 
 export function formatCny(value: string): string {
@@ -21,15 +22,13 @@ export function formatDecimal(value: string): string {
 }
 
 export function formatEnergyDateTime(value: string): string {
-  return LOCAL_DATE_TIME_FORMATTER.format(new Date(value));
+  return formatBusinessDateTime(value);
 }
 
 export function isoToDateTimeLocal(value: string): string {
-  const date = new Date(value);
-  const offsetMs = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offsetMs).toISOString().slice(0, 16);
+  return isoToBusinessDateTimeLocal(value);
 }
 
 export function dateTimeLocalToIso(value: string): string {
-  return new Date(value).toISOString();
+  return businessDateTimeLocalToIso(value);
 }

@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  formatServiceItemCreatedAt,
   formatServiceItemQuantity,
   getSafePurchaseUrl,
 } from "@/lib/service-item-format";
@@ -99,6 +100,13 @@ describe("service item queries and summary", () => {
 });
 
 describe("service item safe formatting", () => {
+  it("formats createdAt in Shanghai business time", () => {
+    const formatted = formatServiceItemCreatedAt("2026-07-31T16:00:00.000Z");
+
+    expect(formatted).toContain("2026年8月1日");
+    expect(formatted).toContain("00:00");
+  });
+
   it.each([
     ["1.000", "1"],
     ["1.500", "1.5"],

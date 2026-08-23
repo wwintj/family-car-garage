@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   emptyEnergyRecordForm,
@@ -52,12 +52,13 @@ describe("energy record navigation and list UI", () => {
     expect(list).not.toContain("<table");
   });
 
-  it("renders local zh-CN date/time and CNY values", () => {
-    expect(format).toContain('new Intl.DateTimeFormat("zh-CN"');
+  it("renders Shanghai zh-CN date/time and CNY values", () => {
+    expect(format).toContain("formatBusinessDateTime");
     expect(format).toContain('new Intl.NumberFormat("zh-CN"');
     expect(format).toContain('currency: "CNY"');
-    expect(format).toContain("getTimezoneOffset()");
-    expect(format).toContain("toISOString()");
+    expect(format).toContain("isoToBusinessDateTimeLocal");
+    expect(format).toContain("businessDateTimeLocalToIso");
+    expect(format).not.toContain("getTimezoneOffset()");
   });
 });
 
@@ -165,6 +166,17 @@ describe("energy record form state and payloads", () => {
     createdAt: "2026-07-30T05:00:00.000Z",
   };
 
+  it("uses the current Shanghai time for a new record", () => {
+    vi.useFakeTimers();
+
+    try {
+      vi.setSystemTime(new Date("2026-07-31T16:00:00.000Z"));
+      expect(emptyEnergyRecordForm().occurredAt).toBe("2026-08-01T00:00");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("normalizes empty fuel create fields and full-tank values to three states", () => {
     const form = {
       ...emptyEnergyRecordForm(),
@@ -222,6 +234,7 @@ describe("energy record form state and payloads", () => {
 
   it("prefills nullable and historical custom fuel values without rewriting", () => {
     expect(energyRecordFormFromVersion(version, "GASOLINE")).toMatchObject({
+      occurredAt: "2026-07-30T13:00",
       odometerKm: "",
       quantity: "",
       fuelGradeOption: OTHER_FUEL_GRADE,
@@ -251,6 +264,6 @@ describe("energy record form state and payloads", () => {
     if (payload.occurredAt === null) {
       throw new Error("charging occurredAt must remain required");
     }
-    expect(new Date(payload.occurredAt).toString()).not.toBe("Invalid Date");
+    expect(payload.occurredAt).toBe("2026-07-30T05:00:00.000Z");
   });
 });
