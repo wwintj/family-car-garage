@@ -18,9 +18,14 @@ describe("shared change-password form modes", () => {
     expect(form.match(/fetch\("\/api\/auth\/change-password"/g)).toHaveLength(
       1,
     );
-    expect(form).toContain("currentPassword: formData.get");
-    expect(form).toContain("newPassword: formData.get");
-    expect(form).toContain("confirmPassword: formData.get");
+    expect(form).toContain(
+      'const currentPassword = formData.get("currentPassword")',
+    );
+    expect(form).toContain('const newPassword = formData.get("newPassword")');
+    expect(form).toContain(
+      'const confirmPassword = formData.get("confirmPassword")',
+    );
+    expect(form).toContain("body: JSON.stringify({");
     expect(form).toContain('method: "POST"');
   });
 
@@ -43,6 +48,14 @@ describe("shared change-password form modes", () => {
     expect(form).toContain("onPendingChange?.(false)");
     expect(form).toContain("<InlineAlert");
     expect(form).toContain("密码修改暂时不可用，请稍后重试");
+  });
+
+  it("validates only new password fields with the shared client policy", () => {
+    expect(form).toContain("getNewPasswordValidationMessage(newPassword)");
+    expect(form).toContain("getNewPasswordValidationMessage(confirmPassword)");
+    expect(form).not.toContain(
+      "getNewPasswordValidationMessage(currentPassword)",
+    );
   });
 
   it("renders cancel and pending copy in dialog mode", () => {

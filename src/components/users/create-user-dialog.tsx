@@ -15,6 +15,10 @@ import {
   FieldLabel,
   type ControlledDialogProps,
 } from "@/components/users/user-dialog-shared";
+import {
+  getNewPasswordValidationMessage,
+  stripAccidentalBoundaryNewlines,
+} from "@/lib/password-policy";
 
 const initialCreateForm: {
   username: string;
@@ -76,7 +80,19 @@ export function CreateUserDialog({
       return;
     }
 
-    if (form.password !== form.confirmPassword) {
+    const passwordValidationMessage =
+      getNewPasswordValidationMessage(form.password) ??
+      getNewPasswordValidationMessage(form.confirmPassword);
+
+    if (passwordValidationMessage) {
+      reportError(passwordValidationMessage);
+      return;
+    }
+
+    if (
+      stripAccidentalBoundaryNewlines(form.password) !==
+      stripAccidentalBoundaryNewlines(form.confirmPassword)
+    ) {
       reportError("两次输入的密码不一致");
       return;
     }

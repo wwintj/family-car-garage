@@ -10,6 +10,10 @@ import { useToast } from "@/components/ui/toast-provider";
 import { PasswordInput } from "@/components/users/password-input";
 import { readApiMessage } from "@/components/users/user-api";
 import type { ControlledDialogProps } from "@/components/users/user-dialog-shared";
+import {
+  getNewPasswordValidationMessage,
+  stripAccidentalBoundaryNewlines,
+} from "@/lib/password-policy";
 import type { ManagedUserDto } from "@/lib/user-management-types";
 
 export function ResetPasswordDialog({
@@ -49,7 +53,19 @@ export function ResetPasswordDialog({
       return;
     }
 
-    if (password !== confirmPassword) {
+    const passwordValidationMessage =
+      getNewPasswordValidationMessage(password) ??
+      getNewPasswordValidationMessage(confirmPassword);
+
+    if (passwordValidationMessage) {
+      reportError(passwordValidationMessage);
+      return;
+    }
+
+    if (
+      stripAccidentalBoundaryNewlines(password) !==
+      stripAccidentalBoundaryNewlines(confirmPassword)
+    ) {
       reportError("两次输入的密码不一致");
       return;
     }

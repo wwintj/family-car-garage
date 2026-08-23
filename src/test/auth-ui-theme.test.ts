@@ -103,9 +103,10 @@ describe("authentication UI theme", () => {
   });
 
   it("keeps the shared password policy constants in the change form", () => {
+    expect(changePasswordForm).toContain("getNewPasswordValidationMessage");
     expect(changePasswordForm).toContain("PASSWORD_MIN_LENGTH_MESSAGE");
     expect(changePasswordForm).toContain("PASSWORD_MAX_LENGTH");
-    expect(changePasswordForm).not.toContain("至少需要 2 个字符");
     expect(changePasswordForm).not.toContain("最多 128 个字符");
+    expect(loginForm).not.toContain("getNewPasswordValidationMessage");
   });
 });

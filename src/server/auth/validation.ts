@@ -3,10 +3,12 @@ import "server-only";
 import { z } from "zod";
 
 import {
-  PASSWORD_MAX_LENGTH,
-  PASSWORD_MIN_LENGTH,
-  PASSWORD_MIN_LENGTH_MESSAGE,
+  getCredentialPasswordValidationMessage,
+  getNewPasswordValidationMessage,
+  stripAccidentalBoundaryNewlines,
 } from "@/lib/password-policy";
+
+export { stripAccidentalBoundaryNewlines };
 
 export const USERNAME_PATTERN = /^[a-z0-9._-]+$/;
 
@@ -34,48 +36,42 @@ export const displayNameSchema = z
   .min(1, "显示名称不能为空")
   .max(100, "显示名称不能超过 100 个字符");
 
-export function stripAccidentalBoundaryNewlines(value: string): string {
-  return value.replace(/^[\r\n]+|[\r\n]+$/g, "");
+function createPasswordSchema(
+  getValidationMessage: (value: string) => string | null,
+) {
+  return z
+    .string()
+    .transform(stripAccidentalBoundaryNewlines)
+    .superRefine((value, context) => {
+      const message = getValidationMessage(value);
+
+      if (message) {
+        context.addIssue({
+          code: "custom",
+          message,
+        });
+      }
+    });
 }
 
-export const passwordSchema = z
-  .string()
-  .transform(stripAccidentalBoundaryNewlines)
-  .superRefine((value, context) => {
-    const length = Array.from(value).length;
+export const credentialPasswordSchema = createPasswordSchema(
+  getCredentialPasswordValidationMessage,
+);
 
-    if (length < PASSWORD_MIN_LENGTH) {
-      context.addIssue({
-        code: "custom",
-        message: PASSWORD_MIN_LENGTH_MESSAGE,
-      });
-    }
-
-    if (length > PASSWORD_MAX_LENGTH) {
-      context.addIssue({
-        code: "custom",
-        message: `密码不能超过 ${PASSWORD_MAX_LENGTH} 个字符`,
-      });
-    }
-
-    if (value.trim().length === 0) {
-      context.addIssue({
-        code: "custom",
-        message: "密码不能只包含空白字符",
-      });
-    }
-  });
+export const passwordSchema = createPasswordSchema(
+  getNewPasswordValidationMessage,
+);
 
 export const loginRequestSchema = z
   .object({
     username: usernameSchema,
-    password: passwordSchema,
+    password: credentialPasswordSchema,
   })
   .strict();
 
 export const changePasswordRequestSchema = z
   .object({
-    currentPassword: passwordSchema,
+    currentPassword: credentialPasswordSchema,
     newPassword: passwordSchema,
     confirmPassword: passwordSchema,
   })

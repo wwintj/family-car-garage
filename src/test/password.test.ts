@@ -11,6 +11,9 @@ import {
 } from "@/server/auth/password";
 
 const VALID_PASSWORD = "correct horse battery staple";
+const LEGACY_SHORT_PASSWORD = "OldPwd8";
+const LEGACY_SHORT_PASSWORD_HASH =
+  "scrypt$v=1$N=16384$r=8$p=1$dk=64$salt=BwcHBwcHBwcHBwcHBwcHBw$hash=8FtD8uEOoVkySmH9FdKdubiPDMBYlb0xdKxibRfNnGD1N9QxuuI4T4bYWHxR_8-xKLX5DbJORH2I4a4QnlBGKA$";
 
 describe("password hashing", () => {
   it("verifies the correct password and rejects the wrong password", async () => {
@@ -98,12 +101,22 @@ describe("password hashing", () => {
     ).rejects.toThrow();
   });
 
-  it("detects reuse of a valid two-character current password", async () => {
-    const currentPassword = "ab";
-    const currentHash = await hashPassword(currentPassword);
-
-    await expect(isPasswordReused(currentPassword, currentHash)).resolves.toBe(
-      true,
-    );
+  it("verifies an existing short password hash without allowing it as a new password", async () => {
+    await expect(
+      verifyPassword(LEGACY_SHORT_PASSWORD, LEGACY_SHORT_PASSWORD_HASH),
+    ).resolves.toBe(true);
+    await expect(
+      verifyPassword(
+        `\n${LEGACY_SHORT_PASSWORD}\r\n`,
+        LEGACY_SHORT_PASSWORD_HASH,
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      verifyPassword("WrongPwd8", LEGACY_SHORT_PASSWORD_HASH),
+    ).resolves.toBe(false);
+    await expect(
+      isPasswordReused(LEGACY_SHORT_PASSWORD, LEGACY_SHORT_PASSWORD_HASH),
+    ).resolves.toBe(true);
+    await expect(hashPassword(LEGACY_SHORT_PASSWORD)).rejects.toThrow();
   });
 });

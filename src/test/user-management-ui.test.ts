@@ -14,6 +14,10 @@ const shell = readSource("src/components/dashboard/dashboard-shell.tsx");
 const notice = readSource("src/components/dashboard/dashboard-notice.tsx");
 const management = readSource("src/components/users/user-management.tsx");
 const list = readSource("src/components/users/user-list.tsx");
+const createDialog = readSource("src/components/users/create-user-dialog.tsx");
+const resetPasswordDialog = readSource(
+  "src/components/users/reset-password-dialog.tsx",
+);
 const dialogs = [
   "src/components/users/create-user-dialog.tsx",
   "src/components/users/edit-user-dialog.tsx",
@@ -102,6 +106,21 @@ describe("user management dialogs", () => {
     expect(passwordInput).toContain("aria-label=");
     expect(passwordInput).toContain("aria-pressed={isVisible}");
     expect(passwordInput).toContain('variant="ghost"');
+  });
+
+  it("validates create and reset passwords with the shared client policy", () => {
+    expect(createDialog).toContain(
+      "getNewPasswordValidationMessage(form.password)",
+    );
+    expect(createDialog).toContain(
+      "getNewPasswordValidationMessage(form.confirmPassword)",
+    );
+    expect(resetPasswordDialog).toContain(
+      "getNewPasswordValidationMessage(password)",
+    );
+    expect(resetPasswordDialog).toContain(
+      "getNewPasswordValidationMessage(confirmPassword)",
+    );
   });
 
   it("prevents repeat submissions and refreshes after success", () => {

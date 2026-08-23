@@ -4,6 +4,9 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { PASSWORD_MIN_LENGTH } from "@/lib/password-policy";
+import { passwordSchema } from "@/server/auth/validation";
+
 const bootstrapScript = path.resolve(
   process.cwd(),
   "scripts/admin-bootstrap.ts",
@@ -48,5 +51,14 @@ describe("super administrator Bootstrap CLI entrypoint", () => {
 
     expect(source).toContain("passwordSchema.safeParse(password)");
     expect(source).toContain("passwordSchema.safeParse(confirmPassword)");
+  });
+
+  it("shares the hardened new-password minimum", () => {
+    expect(
+      passwordSchema.safeParse("a".repeat(PASSWORD_MIN_LENGTH - 1)).success,
+    ).toBe(false);
+    expect(
+      passwordSchema.safeParse("a".repeat(PASSWORD_MIN_LENGTH)).success,
+    ).toBe(true);
   });
 });

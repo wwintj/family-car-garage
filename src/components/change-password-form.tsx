@@ -9,8 +9,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Input } from "@/components/ui/input";
 import {
+  getNewPasswordValidationMessage,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH_MESSAGE,
+  stripAccidentalBoundaryNewlines,
 } from "@/lib/password-policy";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +105,36 @@ export function ChangePasswordForm({
     }
 
     const formData = new FormData(event.currentTarget);
+    const currentPassword = formData.get("currentPassword");
+    const newPassword = formData.get("newPassword");
+    const confirmPassword = formData.get("confirmPassword");
+
+    if (
+      typeof currentPassword !== "string" ||
+      typeof newPassword !== "string" ||
+      typeof confirmPassword !== "string"
+    ) {
+      setFeedback({ variant: "error", message: "密码输入不符合要求" });
+      return;
+    }
+
+    const validationMessage =
+      getNewPasswordValidationMessage(newPassword) ??
+      getNewPasswordValidationMessage(confirmPassword);
+
+    if (validationMessage) {
+      setFeedback({ variant: "error", message: validationMessage });
+      return;
+    }
+
+    if (
+      stripAccidentalBoundaryNewlines(newPassword) !==
+      stripAccidentalBoundaryNewlines(confirmPassword)
+    ) {
+      setFeedback({ variant: "error", message: "两次输入的新密码不一致" });
+      return;
+    }
+
     setIsSubmitting(true);
     onPendingChange?.(true);
     setFeedback(null);
@@ -114,9 +146,9 @@ export function ChangePasswordForm({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          currentPassword: formData.get("currentPassword"),
-          newPassword: formData.get("newPassword"),
-          confirmPassword: formData.get("confirmPassword"),
+          currentPassword,
+          newPassword,
+          confirmPassword,
         }),
       });
       const result = (await response.json()) as {

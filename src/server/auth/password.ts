@@ -6,7 +6,10 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
-import { passwordSchema } from "@/server/auth/validation";
+import {
+  credentialPasswordSchema,
+  passwordSchema,
+} from "@/server/auth/validation";
 
 const FORMAT_NAME = "scrypt";
 const FORMAT_VERSION = 1;
@@ -144,7 +147,7 @@ export async function verifyPassword(
   input: string,
   storedHash: string,
 ): Promise<boolean> {
-  const parsedPassword = passwordSchema.safeParse(input);
+  const parsedPassword = credentialPasswordSchema.safeParse(input);
   const parts = parsePasswordHash(storedHash);
 
   if (!parsedPassword.success || !parts) {
