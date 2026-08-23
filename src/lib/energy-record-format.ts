@@ -13,9 +13,11 @@ export function formatCny(value: string): string {
 }
 
 export function formatDecimal(value: string): string {
-  return value.includes(".")
-    ? value.replace(/\.?0+$/, (suffix) => (suffix.startsWith(".") ? "" : ""))
-    : value;
+  if (!value.includes(".")) {
+    return value;
+  }
+
+  return value.replace(/0+$/, "").replace(/\.$/, "");
 }
 
 export function formatEnergyDateTime(value: string): string {
