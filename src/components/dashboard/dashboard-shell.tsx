@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Bot,
   CarFront,
   CircleGauge,
+  Cpu,
   KeyRound,
   LayoutDashboard,
   Menu,
@@ -26,6 +28,7 @@ import type { ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 type DashboardShellProps = {
+  aiAssistantVisible: boolean;
   children: React.ReactNode;
   displayName: string;
   quickAddVehicles: QuickAddVehicle[];
@@ -50,6 +53,20 @@ const NAVIGATION = [
     href: "/dashboard/users",
     label: "用户管理",
     icon: Users,
+    roles: ["SUPER_ADMIN"],
+  },
+  {
+    href: "/dashboard/ai",
+    label: "AI 助手",
+    icon: Bot,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+    requiresAiAssistant: true,
+    exact: true,
+  },
+  {
+    href: "/dashboard/ai/settings",
+    label: "AI 设置",
+    icon: Cpu,
     roles: ["SUPER_ADMIN"],
   },
 ] as const;
@@ -102,22 +119,26 @@ function AccountActions({
 }
 
 function DashboardNavigation({
+  aiAssistantVisible,
   onNavigate,
   role,
 }: {
+  aiAssistantVisible: boolean;
   onNavigate?: () => void;
   role: UserRole;
 }) {
   const pathname = usePathname();
-  const visibleNavigation = NAVIGATION.filter((item) =>
-    (item.roles as readonly UserRole[]).includes(role),
+  const visibleNavigation = NAVIGATION.filter(
+    (item) =>
+      (item.roles as readonly UserRole[]).includes(role) &&
+      (!("requiresAiAssistant" in item) || aiAssistantVisible),
   );
 
   return (
     <nav aria-label="后台导航" className="space-y-1">
       {visibleNavigation.map((item) => {
         const isCurrent =
-          item.href === "/dashboard"
+          item.href === "/dashboard" || ("exact" in item && item.exact)
             ? pathname === item.href
             : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const Icon = item.icon;
@@ -161,6 +182,7 @@ function Brand() {
 }
 
 export function DashboardShell({
+  aiAssistantVisible,
   children,
   displayName,
   quickAddVehicles,
@@ -255,7 +277,10 @@ export function DashboardShell({
           <Brand />
         </div>
         <div className="flex-1 px-4 py-6">
-          <DashboardNavigation role={role} />
+          <DashboardNavigation
+            aiAssistantVisible={aiAssistantVisible}
+            role={role}
+          />
         </div>
         <div className="border-border space-y-4 border-t p-4">
           <ThemeSwitcher initialPreference={themePreference} />
@@ -317,6 +342,7 @@ export function DashboardShell({
             </div>
             <div className="flex-1 overflow-y-auto px-4 py-6">
               <DashboardNavigation
+                aiAssistantVisible={aiAssistantVisible}
                 onNavigate={() => setIsDrawerOpen(false)}
                 role={role}
               />

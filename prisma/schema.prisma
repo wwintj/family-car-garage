@@ -49,6 +49,10 @@ enum AuditAction {
   VEHICLE_SPEC_CHANGED
   VEHICLE_OBSERVATION_CREATED
   VEHICLE_OBSERVATION_CORRECTED
+  AI_SETTINGS_CHANGED
+  AI_PROVIDER_CHANGED
+  AI_MODEL_CHANGED
+  AI_ROUTE_CHANGED
 }
 
 enum VehiclePowertrain {
@@ -113,6 +117,30 @@ enum VehicleObservationSource {
   MANUAL
 }
 
+enum AiProviderProtocol {
+  OPENAI_COMPATIBLE
+}
+
+enum AiTask {
+  GENERAL_CHAT
+  DOCUMENT_EXTRACTION
+  VISION_OCR
+  DRAFT_GENERATION
+}
+
+enum AiUsageStatus {
+  RESERVED
+  SUCCEEDED
+  FAILED
+}
+
+enum AiCostStatus {
+  ESTIMATED
+  ESTIMATED_NO_USAGE
+  UNKNOWN_PRICE
+  NONE
+}
+
 model User {
   id                                  String                        @id @default(cuid()) @db.VarChar(30)
   username                            String                        @unique @db.VarChar(32)
@@ -142,6 +170,8 @@ model User {
   createdVehicleSpecificationVersions VehicleSpecificationVersion[] @relation("VehicleSpecificationVersionCreator")
   createdVehicleObservations          VehicleObservation[]          @relation("VehicleObservationCreator")
   createdVehicleObservationVersions   VehicleObservationVersion[]   @relation("VehicleObservationVersionCreator")
+  updatedAiSettings                   AiSetting[]                   @relation("AiSettingUpdater")
+  aiUsages                            AiUsage[]                     @relation("AiUsageUser")
 
   @@index([role])
   @@index([status])
@@ -420,27 +450,118 @@ model VehicleObservation {
 }
 
 model VehicleObservationVersion {
-  id                String             @id @default(cuid()) @db.VarChar(30)
-  observationId     String             @db.VarChar(30)
-  versionNumber     Int
-  observedAt        DateTime           @db.DateTime(3)
-  odometerKm        Decimal?           @db.Decimal(10, 1)
-  fuelLevelPercent  Int?
-  socPercent        Int?
-  rangeKm           Int?
-  isOdometerReset   Boolean            @default(false)
-  confirmedBelowPrevious Boolean        @default(false)
-  confirmedAboveNext     Boolean        @default(false)
-  notes             String?            @db.Text
-  isVoided          Boolean            @default(false)
-  correctionReason  String?            @db.VarChar(500)
-  createdByUserId   String             @db.VarChar(30)
-  createdAt         DateTime           @default(now()) @db.DateTime(3)
-  observation       VehicleObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
-  createdBy         User               @relation("VehicleObservationVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  id                     String             @id @default(cuid()) @db.VarChar(30)
+  observationId          String             @db.VarChar(30)
+  versionNumber          Int
+  observedAt             DateTime           @db.DateTime(3)
+  odometerKm             Decimal?           @db.Decimal(10, 1)
+  fuelLevelPercent       Int?
+  socPercent             Int?
+  rangeKm                Int?
+  isOdometerReset        Boolean            @default(false)
+  confirmedBelowPrevious Boolean            @default(false)
+  confirmedAboveNext     Boolean            @default(false)
+  notes                  String?            @db.Text
+  isVoided               Boolean            @default(false)
+  correctionReason       String?            @db.VarChar(500)
+  createdByUserId        String             @db.VarChar(30)
+  createdAt              DateTime           @default(now()) @db.DateTime(3)
+  observation            VehicleObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  createdBy              User               @relation("VehicleObservationVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
 
   @@unique([observationId, versionNumber])
   @@index([observationId, createdAt])
   @@index([observedAt])
   @@index([createdByUserId, createdAt])
+}
+
+model AiSetting {
+  id                         String   @id @db.VarChar(32)
+  isEnabled                  Boolean  @default(false)
+  allowMembers               Boolean  @default(false)
+  monthlyBudget              Decimal? @db.Decimal(12, 2)
+  budgetCurrency             String   @default("CNY") @db.Char(3)
+  perUserMonthlyRequestLimit Int?
+  maxConcurrentPerUser       Int      @default(2)
+  updatedByUserId            String?  @db.VarChar(30)
+  createdAt                  DateTime @default(now()) @db.DateTime(3)
+  updatedAt                  DateTime @updatedAt @db.DateTime(3)
+  updatedBy                  User?    @relation("AiSettingUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict)
+}
+
+model AiProvider {
+  id               String             @id @default(cuid()) @db.VarChar(30)
+  name             String             @unique @db.VarChar(60)
+  protocol         AiProviderProtocol @default(OPENAI_COMPATIBLE)
+  baseUrl          String             @db.VarChar(500)
+  isLocalEndpoint  Boolean            @default(false)
+  apiKeyCiphertext String?            @db.Text
+  apiKeyIv         String?            @db.VarChar(32)
+  apiKeyAuthTag    String?            @db.VarChar(32)
+  apiKeyKeyId      String?            @db.Char(16)
+  apiKeyLast4      String?            @db.VarChar(4)
+  timeoutMs        Int                @default(30000)
+  isEnabled        Boolean            @default(true)
+  createdAt        DateTime           @default(now()) @db.DateTime(3)
+  updatedAt        DateTime           @updatedAt @db.DateTime(3)
+  models           AiModel[]
+}
+
+model AiModel {
+  id                    String        @id @default(cuid()) @db.VarChar(30)
+  providerId            String        @db.VarChar(30)
+  modelId               String        @db.VarChar(200)
+  displayName           String        @db.VarChar(100)
+  supportsVision        Boolean       @default(false)
+  supportsJson          Boolean       @default(false)
+  supportsTools         Boolean       @default(false)
+  inputPricePerMillion  Decimal?      @db.Decimal(12, 4)
+  outputPricePerMillion Decimal?      @db.Decimal(12, 4)
+  priceCurrency         String        @default("CNY") @db.Char(3)
+  maxOutputTokens       Int           @default(1024)
+  isEnabled             Boolean       @default(true)
+  createdAt             DateTime      @default(now()) @db.DateTime(3)
+  updatedAt             DateTime      @updatedAt @db.DateTime(3)
+  provider              AiProvider    @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  primaryRoutes         AiTaskRoute[] @relation("AiRoutePrimary")
+  fallbackRoutes        AiTaskRoute[] @relation("AiRouteFallback")
+
+  @@unique([providerId, modelId])
+}
+
+model AiTaskRoute {
+  id                         String   @id @default(cuid()) @db.VarChar(30)
+  task                       AiTask   @unique
+  primaryModelId             String   @db.VarChar(30)
+  fallbackModelId            String?  @db.VarChar(30)
+  allowCrossProviderFallback Boolean  @default(false)
+  createdAt                  DateTime @default(now()) @db.DateTime(3)
+  updatedAt                  DateTime @updatedAt @db.DateTime(3)
+  primaryModel               AiModel  @relation("AiRoutePrimary", fields: [primaryModelId], references: [id], onDelete: Restrict)
+  fallbackModel              AiModel? @relation("AiRouteFallback", fields: [fallbackModelId], references: [id], onDelete: Restrict)
+}
+
+model AiUsage {
+  id           String        @id @default(cuid()) @db.VarChar(30)
+  userId       String        @db.VarChar(30)
+  task         AiTask
+  providerName String        @db.VarChar(60)
+  modelId      String        @db.VarChar(200)
+  isFallback   Boolean       @default(false)
+  status       AiUsageStatus @default(RESERVED)
+  periodMonth  String        @db.Char(7)
+  reservedCost Decimal?      @db.Decimal(14, 6)
+  inputTokens  Int?
+  outputTokens Int?
+  cost         Decimal?      @db.Decimal(14, 6)
+  costStatus   AiCostStatus  @default(NONE)
+  currency     String        @db.Char(3)
+  errorCode    String?       @db.VarChar(40)
+  startedAt    DateTime      @default(now()) @db.DateTime(3)
+  finishedAt   DateTime?     @db.DateTime(3)
+  user         User          @relation("AiUsageUser", fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([periodMonth, status])
+  @@index([userId, periodMonth])
+  @@index([userId, status])
 }

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import type { QuickAddVehicle } from "@/lib/quick-add";
 import { parseThemePreference, THEME_COOKIE_NAME } from "@/lib/theme";
+import { isAiAssistantVisible } from "@/server/ai/ai-queries";
 import { listVehiclesForUser } from "@/server/vehicles/vehicle-queries";
 
 import { requireDashboardUser } from "./_lib/dashboard-auth";
@@ -30,8 +31,15 @@ export default async function DashboardLayout({
       powertrain: vehicle.powertrain,
     }));
 
+  // Super admins always see the entry (it explains why AI is off). For others
+  // it only appears when AI is usable; this check never throws, so AI problems
+  // cannot break the dashboard.
+  const aiAssistantVisible =
+    user.role === "SUPER_ADMIN" || (await isAiAssistantVisible(user));
+
   return (
     <DashboardShell
+      aiAssistantVisible={aiAssistantVisible}
       displayName={user.displayName}
       quickAddVehicles={quickAddVehicles}
       role={user.role}
