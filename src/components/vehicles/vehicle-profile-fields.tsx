@@ -3,6 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { VinHint } from "@/components/vehicles/vin-hint";
 import type { VehiclePowertrain } from "@/lib/vehicle-types";
 import { getVehiclePowertrainLabel } from "@/lib/vehicle-labels";
 
@@ -138,11 +139,17 @@ export function VehicleProfileFields({
       <div className="space-y-2">
         <FieldLabel htmlFor={`${idPrefix}-vin`}>VIN</FieldLabel>
         <Input
+          aria-describedby={form.vin ? `${idPrefix}-vin-hint` : undefined}
           autoCapitalize="characters"
           id={`${idPrefix}-vin`}
           maxLength={17}
           onChange={(event) => update("vin", event.target.value.toUpperCase())}
           value={form.vin}
+        />
+        <VinHint
+          id={`${idPrefix}-vin-hint`}
+          modelYear={form.modelYear ? Number(form.modelYear) : null}
+          vin={form.vin}
         />
       </div>
       <div className="space-y-2">

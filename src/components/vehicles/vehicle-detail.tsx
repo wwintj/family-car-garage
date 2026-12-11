@@ -4,6 +4,8 @@ import { useState } from "react";
 import {
   ArrowLeft,
   BatteryCharging,
+  ClipboardList,
+  Gauge,
   KeyRound,
   Pencil,
   RotateCcw,
@@ -21,6 +23,10 @@ import { ManageVehicleAccessDialog } from "@/components/vehicles/manage-vehicle-
 import { readVehicleApiMessage } from "@/components/vehicles/vehicle-api";
 import { VehicleStatusBadge } from "@/components/vehicles/vehicle-status-badge";
 import {
+  formatDecimal,
+  formatEnergyDateTime,
+} from "@/lib/energy-record-format";
+import {
   getVehiclePowertrainLabel,
   getVehicleStatusLabel,
 } from "@/lib/vehicle-labels";
@@ -29,15 +35,26 @@ import type {
   VehicleDetailDto,
 } from "@/lib/vehicle-types";
 import { cn } from "@/lib/utils";
+import { VIN_REGION_LABELS, analyzeVin, describeVinAnalysis } from "@/lib/vin";
+
+export type VehicleOdometerSummary = {
+  value: string;
+  observedAt: string;
+  needsReview: boolean;
+} | null;
 
 export function VehicleDetail({
   accessUsers,
   canManage,
   vehicle,
+  odometer = null,
+  onlineVinDecoderAvailable = false,
 }: {
   accessUsers: VehicleAccessUserDto[];
   canManage: boolean;
   vehicle: VehicleDetailDto;
+  odometer?: VehicleOdometerSummary;
+  onlineVinDecoderAvailable?: boolean;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -153,6 +170,51 @@ export function VehicleDetail({
       <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
+            <h2 className="text-foreground text-lg font-semibold">
+              里程与状态
+            </h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              {odometer
+                ? `当前里程 ${formatDecimal(odometer.value)} km（${formatEnergyDateTime(odometer.observedAt)}）`
+                : "汇总手动读数和各类记录中的里程、电量、续航。"}
+            </p>
+            {odometer?.needsReview ? (
+              <p className="text-danger mt-1 text-sm font-medium">
+                最新里程存在冲突，待确认
+              </p>
+            ) : null}
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/odometer`}
+          >
+            <Gauge aria-hidden="true" className="size-4" />
+            里程与状态
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-foreground text-lg font-semibold">技术档案</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              原厂参数与当前配置、来源和确认状态。
+            </p>
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/profile`}
+          >
+            <ClipboardList aria-hidden="true" className="size-4" />
+            技术档案
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
             <h2 className="text-foreground text-lg font-semibold">能源记录</h2>
             <p className="text-muted-foreground mt-1 text-sm">
               查看加油、充电记录及其更正版本历史。
@@ -205,6 +267,13 @@ export function VehicleDetail({
               <dd className="text-foreground mt-1 break-words">{value}</dd>
             </div>
           ))}
+          {vehicle.vin ? (
+            <VinAnalysisBlock
+              modelYear={vehicle.modelYear}
+              onlineVinDecoderAvailable={onlineVinDecoderAvailable}
+              vin={vehicle.vin}
+            />
+          ) : null}
           <div className="min-w-0 sm:col-span-2">
             <dt className="text-muted-foreground text-sm">备注</dt>
             <dd className="text-foreground mt-1 break-words whitespace-pre-wrap">
@@ -247,6 +316,42 @@ export function VehicleDetail({
         title={vehicle.status === "ACTIVE" ? "归档车辆" : "恢复车辆"}
         variant={vehicle.status === "ACTIVE" ? "danger" : "default"}
       />
+    </div>
+  );
+}
+
+function VinAnalysisBlock({
+  vin,
+  modelYear,
+  onlineVinDecoderAvailable,
+}: {
+  vin: string;
+  modelYear: number | null;
+  onlineVinDecoderAvailable: boolean;
+}) {
+  const analysis = analyzeVin(vin, { modelYear });
+
+  return (
+    <div className="min-w-0 sm:col-span-2">
+      <dt className="text-muted-foreground text-sm">VIN 结构检查</dt>
+      <dd className="text-foreground mt-1 space-y-1 text-sm">
+        {analysis.valid ? (
+          <p>
+            WMI {analysis.wmi}
+            {analysis.region
+              ? ` · 地区大区：${VIN_REGION_LABELS[analysis.region]}`
+              : ""}
+          </p>
+        ) : null}
+        {describeVinAnalysis(analysis).map((note) => (
+          <p key={note}>{note}</p>
+        ))}
+        <p className="text-muted-foreground">
+          {onlineVinDecoderAvailable
+            ? "仅检查 VIN 结构，不代表品牌或车型信息。"
+            : "仅检查 VIN 结构，不代表品牌或车型信息。暂无可用的在线 VIN 解析服务，请在技术档案中手动填写参数。"}
+        </p>
+      </dd>
     </div>
   );
 }

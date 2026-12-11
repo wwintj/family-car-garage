@@ -8,6 +8,7 @@ import {
   ChevronRight,
   ClipboardList,
   Fuel,
+  Gauge,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +27,7 @@ const ACTION_ICONS = {
   CHARGING: BatteryCharging,
   MAINTENANCE: ClipboardList,
   REPAIR: Wrench,
+  OBSERVATION: Gauge,
 } as const;
 
 const ACTION_HINTS = {
@@ -33,6 +35,7 @@ const ACTION_HINTS = {
   CHARGING: "记录充电电量、费用和 SOC",
   MAINTENANCE: "记录保养项目与费用",
   REPAIR: "记录维修项目与费用",
+  OBSERVATION: "记录仪表里程、油量或电量、续航",
 } as const;
 
 function ActionLink({

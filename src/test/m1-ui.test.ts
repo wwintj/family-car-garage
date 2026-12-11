@@ -100,18 +100,31 @@ describe("quick add", () => {
         (action) => action.type,
       );
 
-    expect(types("GASOLINE")).toEqual(["FUEL", "MAINTENANCE", "REPAIR"]);
-    expect(types("HYBRID")).toEqual(["FUEL", "MAINTENANCE", "REPAIR"]);
+    // M2: every vehicle also gets the "记里程" (OBSERVATION) action last.
+    expect(types("GASOLINE")).toEqual([
+      "FUEL",
+      "MAINTENANCE",
+      "REPAIR",
+      "OBSERVATION",
+    ]);
+    expect(types("HYBRID")).toEqual([
+      "FUEL",
+      "MAINTENANCE",
+      "REPAIR",
+      "OBSERVATION",
+    ]);
     expect(types("BATTERY_ELECTRIC")).toEqual([
       "CHARGING",
       "MAINTENANCE",
       "REPAIR",
+      "OBSERVATION",
     ]);
     expect(types("PLUG_IN_HYBRID")).toEqual([
       "FUEL",
       "CHARGING",
       "MAINTENANCE",
       "REPAIR",
+      "OBSERVATION",
     ]);
   });
 
@@ -127,6 +140,8 @@ describe("quick add", () => {
       `/dashboard/vehicles/a%2Fb/energy?${QUICK_ADD_PARAM}=CHARGING`,
       `/dashboard/vehicles/a%2Fb/service?${QUICK_ADD_PARAM}=MAINTENANCE`,
       `/dashboard/vehicles/a%2Fb/service?${QUICK_ADD_PARAM}=REPAIR`,
+      // M2: odometer reading shortcut.
+      `/dashboard/vehicles/a%2Fb/odometer?${QUICK_ADD_PARAM}=OBSERVATION`,
     ]);
   });
 

@@ -5,6 +5,8 @@ import {
   getVehicleForUser,
   listVehicleAccessUsers,
 } from "@/server/vehicles/vehicle-queries";
+import { getVehicleObservationPageForUser } from "@/server/vehicle-observations/vehicle-observation-queries";
+import { hasOnlineVinDecoder } from "@/server/vin/vin-providers";
 
 import { requireDashboardUser } from "../../_lib/dashboard-auth";
 
@@ -38,11 +40,26 @@ export default async function VehicleDetailPage({
 
   const canManage = user.role === "SUPER_ADMIN";
   const accessUsers = canManage ? await listVehicleAccessUsers(vehicle.id) : [];
+  const observations = await getVehicleObservationPageForUser(
+    { id: user.id, role: user.role },
+    vehicle.id,
+  );
+  const odometer = observations?.current.odometer ?? null;
 
   return (
     <VehicleDetail
       accessUsers={accessUsers}
       canManage={canManage}
+      odometer={
+        odometer
+          ? {
+              value: odometer.value,
+              observedAt: odometer.observedAt,
+              needsReview: odometer.needsReview,
+            }
+          : null
+      }
+      onlineVinDecoderAvailable={hasOnlineVinDecoder()}
       vehicle={vehicle}
     />
   );

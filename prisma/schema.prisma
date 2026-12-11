@@ -46,6 +46,9 @@ enum AuditAction {
   SERVICE_RECORD_CORRECTED
   SERVICE_ITEM_CREATED
   SERVICE_ITEM_CORRECTED
+  VEHICLE_SPEC_CHANGED
+  VEHICLE_OBSERVATION_CREATED
+  VEHICLE_OBSERVATION_CORRECTED
 }
 
 enum VehiclePowertrain {
@@ -88,31 +91,57 @@ enum ServiceItemSource {
   UNKNOWN
 }
 
+enum VehicleSpecScope {
+  ORIGINAL
+  CURRENT
+}
+
+enum VehicleSpecSource {
+  MANUAL
+  VIN_DECODE
+  DOCUMENT
+  SERVICE_RECORD
+  OTHER
+}
+
+enum VehicleSpecConfirmation {
+  CONFIRMED
+  UNCONFIRMED
+}
+
+enum VehicleObservationSource {
+  MANUAL
+}
+
 model User {
-  id                          String                @id @default(cuid()) @db.VarChar(30)
-  username                    String                @unique @db.VarChar(32)
-  displayName                 String                @db.VarChar(100)
-  passwordHash                String                @db.VarChar(512)
-  role                        UserRole              @default(MEMBER)
-  status                      UserStatus            @default(ACTIVE)
-  mustChangePassword          Boolean               @default(true)
-  failedLoginCount            Int                   @default(0)
-  lockedUntil                 DateTime?             @db.DateTime(3)
-  lastLoginAt                 DateTime?             @db.DateTime(3)
-  passwordChangedAt           DateTime?             @db.DateTime(3)
-  createdAt                   DateTime              @default(now()) @db.DateTime(3)
-  updatedAt                   DateTime              @updatedAt @db.DateTime(3)
-  sessions                    Session[]
-  loginAttempts               LoginAttempt[]
-  auditLogs                   AuditLog[]            @relation("AuditActor")
-  bootstrappedState           SystemState?          @relation("BootstrappedSuperAdmin")
-  vehicleAccessGrants         VehicleAccess[]
-  createdEnergyRecords        EnergyRecord[]        @relation("EnergyRecordCreator")
-  createdEnergyRecordVersions EnergyRecordVersion[] @relation("EnergyRecordVersionCreator")
-  createdServiceRecords        ServiceRecord[]        @relation("ServiceRecordCreator")
-  createdServiceRecordVersions ServiceRecordVersion[] @relation("ServiceRecordVersionCreator")
-  createdServiceItems          ServiceItem[]          @relation("ServiceItemCreator")
-  createdServiceItemVersions   ServiceItemVersion[]   @relation("ServiceItemVersionCreator")
+  id                                  String                        @id @default(cuid()) @db.VarChar(30)
+  username                            String                        @unique @db.VarChar(32)
+  displayName                         String                        @db.VarChar(100)
+  passwordHash                        String                        @db.VarChar(512)
+  role                                UserRole                      @default(MEMBER)
+  status                              UserStatus                    @default(ACTIVE)
+  mustChangePassword                  Boolean                       @default(true)
+  failedLoginCount                    Int                           @default(0)
+  lockedUntil                         DateTime?                     @db.DateTime(3)
+  lastLoginAt                         DateTime?                     @db.DateTime(3)
+  passwordChangedAt                   DateTime?                     @db.DateTime(3)
+  createdAt                           DateTime                      @default(now()) @db.DateTime(3)
+  updatedAt                           DateTime                      @updatedAt @db.DateTime(3)
+  sessions                            Session[]
+  loginAttempts                       LoginAttempt[]
+  auditLogs                           AuditLog[]                    @relation("AuditActor")
+  bootstrappedState                   SystemState?                  @relation("BootstrappedSuperAdmin")
+  vehicleAccessGrants                 VehicleAccess[]
+  createdEnergyRecords                EnergyRecord[]                @relation("EnergyRecordCreator")
+  createdEnergyRecordVersions         EnergyRecordVersion[]         @relation("EnergyRecordVersionCreator")
+  createdServiceRecords               ServiceRecord[]               @relation("ServiceRecordCreator")
+  createdServiceRecordVersions        ServiceRecordVersion[]        @relation("ServiceRecordVersionCreator")
+  createdServiceItems                 ServiceItem[]                 @relation("ServiceItemCreator")
+  createdServiceItemVersions          ServiceItemVersion[]          @relation("ServiceItemVersionCreator")
+  createdVehicleSpecifications        VehicleSpecification[]        @relation("VehicleSpecificationCreator")
+  createdVehicleSpecificationVersions VehicleSpecificationVersion[] @relation("VehicleSpecificationVersionCreator")
+  createdVehicleObservations          VehicleObservation[]          @relation("VehicleObservationCreator")
+  createdVehicleObservationVersions   VehicleObservationVersion[]   @relation("VehicleObservationVersionCreator")
 
   @@index([role])
   @@index([status])
@@ -177,24 +206,26 @@ model AuditLog {
 }
 
 model Vehicle {
-  id            String            @id @default(cuid()) @db.VarChar(30)
-  name          String            @db.VarChar(80)
-  brand         String            @db.VarChar(80)
-  model         String            @db.VarChar(100)
-  modelYear     Int?
-  licensePlate  String?           @unique @db.VarChar(32)
-  vin           String?           @unique @db.Char(17)
-  powertrain    VehiclePowertrain
-  color         String?           @db.VarChar(50)
-  purchaseDate  DateTime?         @db.Date
-  notes         String?           @db.Text
-  status        VehicleStatus     @default(ACTIVE)
-  archivedAt    DateTime?         @db.DateTime(3)
-  createdAt     DateTime          @default(now()) @db.DateTime(3)
-  updatedAt     DateTime          @updatedAt @db.DateTime(3)
-  accessGrants  VehicleAccess[]
-  energyRecords EnergyRecord[]
+  id             String                 @id @default(cuid()) @db.VarChar(30)
+  name           String                 @db.VarChar(80)
+  brand          String                 @db.VarChar(80)
+  model          String                 @db.VarChar(100)
+  modelYear      Int?
+  licensePlate   String?                @unique @db.VarChar(32)
+  vin            String?                @unique @db.Char(17)
+  powertrain     VehiclePowertrain
+  color          String?                @db.VarChar(50)
+  purchaseDate   DateTime?              @db.Date
+  notes          String?                @db.Text
+  status         VehicleStatus          @default(ACTIVE)
+  archivedAt     DateTime?              @db.DateTime(3)
+  createdAt      DateTime               @default(now()) @db.DateTime(3)
+  updatedAt      DateTime               @updatedAt @db.DateTime(3)
+  accessGrants   VehicleAccess[]
+  energyRecords  EnergyRecord[]
   serviceRecords ServiceRecord[]
+  specifications VehicleSpecification[]
+  observations   VehicleObservation[]
 
   @@index([status])
   @@index([brand, model])
@@ -332,5 +363,84 @@ model ServiceItemVersion {
   @@unique([serviceItemId, versionNumber])
   @@index([serviceItemId, createdAt])
   @@index([category, createdAt])
+  @@index([createdByUserId, createdAt])
+}
+
+model VehicleSpecification {
+  id              String                        @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                        @db.VarChar(30)
+  scope           VehicleSpecScope
+  key             String                        @db.VarChar(40)
+  createdByUserId String                        @db.VarChar(30)
+  createdAt       DateTime                      @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                       @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User                          @relation("VehicleSpecificationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        VehicleSpecificationVersion[]
+
+  @@unique([vehicleId, scope, key])
+  @@index([createdByUserId, createdAt])
+}
+
+model VehicleSpecificationVersion {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  specificationId String                  @db.VarChar(30)
+  versionNumber   Int
+  value           String?                 @db.VarChar(500)
+  unit            String?                 @db.VarChar(20)
+  customLabel     String?                 @db.VarChar(60)
+  source          VehicleSpecSource
+  sourceNote      String?                 @db.VarChar(300)
+  confirmation    VehicleSpecConfirmation
+  isRemoved       Boolean                 @default(false)
+  reason          String?                 @db.VarChar(500)
+  createdByUserId String                  @db.VarChar(30)
+  createdAt       DateTime                @default(now()) @db.DateTime(3)
+  specification   VehicleSpecification    @relation(fields: [specificationId], references: [id], onDelete: Restrict)
+  createdBy       User                    @relation("VehicleSpecificationVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([specificationId, versionNumber])
+  @@index([specificationId, createdAt])
+  @@index([createdByUserId, createdAt])
+}
+
+model VehicleObservation {
+  id              String                      @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                      @db.VarChar(30)
+  source          VehicleObservationSource    @default(MANUAL)
+  externalKey     String?                     @db.VarChar(100)
+  createdByUserId String                      @db.VarChar(30)
+  createdAt       DateTime                    @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                     @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User                        @relation("VehicleObservationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        VehicleObservationVersion[]
+
+  @@unique([vehicleId, externalKey])
+  @@index([vehicleId, createdAt])
+  @@index([createdByUserId, createdAt])
+}
+
+model VehicleObservationVersion {
+  id                String             @id @default(cuid()) @db.VarChar(30)
+  observationId     String             @db.VarChar(30)
+  versionNumber     Int
+  observedAt        DateTime           @db.DateTime(3)
+  odometerKm        Decimal?           @db.Decimal(10, 1)
+  fuelLevelPercent  Int?
+  socPercent        Int?
+  rangeKm           Int?
+  isOdometerReset   Boolean            @default(false)
+  confirmedBelowPrevious Boolean        @default(false)
+  confirmedAboveNext     Boolean        @default(false)
+  notes             String?            @db.Text
+  isVoided          Boolean            @default(false)
+  correctionReason  String?            @db.VarChar(500)
+  createdByUserId   String             @db.VarChar(30)
+  createdAt         DateTime           @default(now()) @db.DateTime(3)
+  observation       VehicleObservation @relation(fields: [observationId], references: [id], onDelete: Restrict)
+  createdBy         User               @relation("VehicleObservationVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([observationId, versionNumber])
+  @@index([observationId, createdAt])
+  @@index([observedAt])
   @@index([createdByUserId, createdAt])
 }

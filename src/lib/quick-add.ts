@@ -16,9 +16,17 @@ export type QuickAddVehicle = {
   powertrain: VehiclePowertrain;
 };
 
+export const OBSERVATION_QUICK_ADD_VALUE = "OBSERVATION";
+
 export type QuickAddAction =
   | { kind: "energy"; type: EnergyRecordType; label: string; href: string }
-  | { kind: "service"; type: ServiceRecordType; label: string; href: string };
+  | { kind: "service"; type: ServiceRecordType; label: string; href: string }
+  | {
+      kind: "observation";
+      type: typeof OBSERVATION_QUICK_ADD_VALUE;
+      label: string;
+      href: string;
+    };
 
 const ENERGY_TYPES: readonly EnergyRecordType[] = ["FUEL", "CHARGING"];
 const SERVICE_TYPES: readonly ServiceRecordType[] = ["MAINTENANCE", "REPAIR"];
@@ -50,7 +58,14 @@ export function getQuickAddActions(vehicle: QuickAddVehicle): QuickAddAction[] {
     href: `${vehicleBase}/service?${QUICK_ADD_PARAM}=${type}`,
   }));
 
-  return [...energyActions, ...serviceActions];
+  const observationAction: QuickAddAction = {
+    kind: "observation",
+    type: OBSERVATION_QUICK_ADD_VALUE,
+    label: "记里程",
+    href: `${vehicleBase}/odometer?${QUICK_ADD_PARAM}=${OBSERVATION_QUICK_ADD_VALUE}`,
+  };
+
+  return [...energyActions, ...serviceActions, observationAction];
 }
 
 function firstValue(value: string | string[] | undefined): string | undefined {
@@ -93,4 +108,15 @@ export function resolveServiceQuickAdd(
   }
 
   return candidate as ServiceRecordType;
+}
+
+/** Whether to open the "record reading" dialog on the odometer page. */
+export function resolveObservationQuickAdd(
+  value: string | string[] | undefined,
+  vehicle: { status: VehicleStatus },
+): boolean {
+  return (
+    vehicle.status === "ACTIVE" &&
+    firstValue(value) === OBSERVATION_QUICK_ADD_VALUE
+  );
 }
