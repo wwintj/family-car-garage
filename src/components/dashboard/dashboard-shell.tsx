@@ -14,16 +14,23 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ChangePasswordDialog } from "@/components/change-password-dialog";
+import { MobileBottomNav } from "@/components/dashboard/mobile-bottom-nav";
+import { QuickAddDialog } from "@/components/dashboard/quick-add-dialog";
 import { LogoutButton } from "@/components/logout-button";
+import { ThemeSwitcher } from "@/components/theme-switcher";
 import { Button } from "@/components/ui/button";
 import { APP_NAME } from "@/lib/constants";
+import type { QuickAddVehicle } from "@/lib/quick-add";
 import { getRoleLabel, type UserRole } from "@/lib/role-labels";
+import type { ThemePreference } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 type DashboardShellProps = {
   children: React.ReactNode;
   displayName: string;
+  quickAddVehicles: QuickAddVehicle[];
   role: UserRole;
+  themePreference: ThemePreference;
 };
 
 const NAVIGATION = [
@@ -156,9 +163,12 @@ function Brand() {
 export function DashboardShell({
   children,
   displayName,
+  quickAddVehicles,
   role,
+  themePreference,
 }: DashboardShellProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [
     shouldOpenChangePasswordAfterDrawer,
@@ -248,6 +258,7 @@ export function DashboardShell({
           <DashboardNavigation role={role} />
         </div>
         <div className="border-border space-y-4 border-t p-4">
+          <ThemeSwitcher initialPreference={themePreference} />
           <UserSummary displayName={displayName} role={role} />
           <AccountActions
             onChangePassword={() => setIsChangePasswordOpen(true)}
@@ -256,7 +267,7 @@ export function DashboardShell({
       </aside>
 
       <div className="min-w-0 lg:pl-[264px]">
-        <header className="border-border bg-surface sticky top-0 z-30 flex min-h-16 items-center justify-between border-b px-4 sm:px-6 lg:hidden">
+        <header className="border-border bg-surface-glass sticky top-0 z-30 flex min-h-16 items-center justify-between border-b px-4 backdrop-blur-md sm:px-6 lg:hidden">
           <Brand />
           <Button
             aria-controls="dashboard-mobile-drawer"
@@ -271,7 +282,7 @@ export function DashboardShell({
           </Button>
         </header>
 
-        <main className="min-w-0 px-4 py-7 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <main className="min-w-0 px-4 pt-7 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-6 sm:pt-8 lg:px-8 lg:py-10">
           {children}
         </main>
       </div>
@@ -280,7 +291,7 @@ export function DashboardShell({
         <div className="fixed inset-0 z-50 lg:hidden">
           <button
             aria-label="关闭导航菜单"
-            className="bg-foreground/30 absolute inset-0"
+            className="bg-overlay absolute inset-0"
             onClick={() => setIsDrawerOpen(false)}
             type="button"
           />
@@ -311,12 +322,24 @@ export function DashboardShell({
               />
             </div>
             <div className="border-border space-y-4 border-t p-4">
+              <ThemeSwitcher initialPreference={themePreference} />
               <UserSummary displayName={displayName} role={role} />
               <AccountActions onChangePassword={openChangePasswordFromDrawer} />
             </div>
           </aside>
         </div>
       ) : null}
+
+      <MobileBottomNav
+        isMenuOpen={isDrawerOpen}
+        onOpenMenu={() => setIsDrawerOpen(true)}
+        onOpenQuickAdd={() => setIsQuickAddOpen(true)}
+      />
+      <QuickAddDialog
+        onOpenChange={setIsQuickAddOpen}
+        open={isQuickAddOpen}
+        vehicles={quickAddVehicles}
+      />
 
       <ChangePasswordDialog
         onOpenChange={setIsChangePasswordOpen}

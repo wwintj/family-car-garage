@@ -18,6 +18,7 @@ const changePasswordForm = readSource(
   "src/components/change-password-form.tsx",
 );
 const button = readSource("src/components/ui/button.tsx");
+const themeLib = readSource("src/lib/theme.ts");
 const input = readSource("src/components/ui/input.tsx");
 const inlineAlert = readSource("src/components/ui/inline-alert.tsx");
 
@@ -31,14 +32,25 @@ describe("authentication UI theme", () => {
     expect(globals).toContain("--color-border: var(--border)");
   });
 
-  it("uses the teal browser theme color while keeping light color scheme", () => {
-    expect(layout).toContain('colorScheme: "light"');
-    expect(layout).toContain('themeColor: "#1F6F78"');
+  it("uses the teal browser theme color in light mode and supports dark mode", () => {
+    // M1: light, dark and system themes. Light keeps the approved teal color.
+    expect(layout).toContain('colorScheme: "light dark"');
+    expect(layout).toContain(
+      '{ media: "(prefers-color-scheme: light)", color: THEME_COLORS.light }',
+    );
+    expect(layout).toContain(
+      '{ media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark }',
+    );
+    expect(themeLib).toContain('light: "#1F6F78"');
+    expect(layout).toContain("data-theme={theme}");
   });
 
   it("uses semantic button variants including ghost", () => {
     expect(button).not.toContain("bg-neutral-900");
-    expect(button).toContain("bg-primary text-white");
+    // M1: solid button text uses a theme token (white in the light theme).
+    expect(button).toContain("bg-primary text-primary-foreground");
+    expect(button).not.toContain("text-white");
+    expect(globals).toContain("--primary-foreground: #ffffff");
     expect(button).toContain("hover:bg-primary-hover");
     expect(button).toContain("ghost:");
     expect(button).toContain("bg-transparent text-muted-foreground");

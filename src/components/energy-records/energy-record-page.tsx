@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, BatteryCharging, CircleGauge, Fuel } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
 import {
   CreateChargingRecordDialog,
@@ -82,8 +83,25 @@ function SummaryCard({
   );
 }
 
-export function EnergyRecordPage({ data }: { data: VehicleEnergyPageDto }) {
-  const [createType, setCreateType] = useState<EnergyRecordType | null>(null);
+export function EnergyRecordPage({
+  data,
+  initialCreateType = null,
+}: {
+  data: VehicleEnergyPageDto;
+  initialCreateType?: EnergyRecordType | null;
+}) {
+  const [createType, setCreateType] = useState<EnergyRecordType | null>(
+    initialCreateType,
+  );
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    // Opened from quick add: drop ?new= so a reload does not reopen the dialog.
+    if (initialCreateType) {
+      router.replace(pathname, { scroll: false });
+    }
+  }, [initialCreateType, pathname, router]);
   const { vehicle } = data;
   const canAdd = vehicle.status === "ACTIVE";
   const supportsFuel = isEnergyTypeCompatibleWithPowertrain(

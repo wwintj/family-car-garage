@@ -177,7 +177,7 @@ export function Dialog({
 
   return (
     <div
-      className="bg-foreground/35 fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6"
+      className="bg-overlay fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           requestClose();

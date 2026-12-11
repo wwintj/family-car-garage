@@ -194,7 +194,14 @@ export async function getServiceItemForUser(
     id: item.id,
     createdAt: item.createdAt.toISOString(),
     createdByDisplayName: item.createdBy.displayName,
-    vehicle,
+    // Plain fields only: the raw vehicle object still carries Prisma relations.
+    vehicle: {
+      id: vehicle.id,
+      name: vehicle.name,
+      brand: vehicle.brand,
+      model: vehicle.model,
+      status: vehicle.status,
+    },
     serviceRecord: { id: record.id, title: serviceTitle },
     versions: item.versions.map(mapVersion),
   };

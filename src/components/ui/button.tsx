@@ -8,13 +8,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-white shadow-sm hover:bg-primary-hover",
+        default:
+          "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover",
         outline:
           "border border-border bg-surface text-foreground hover:bg-primary-soft",
         ghost:
           "bg-transparent text-muted-foreground hover:bg-primary-soft hover:text-primary",
         danger:
-          "bg-danger text-white shadow-sm hover:bg-danger/90 focus-visible:ring-danger",
+          "bg-danger text-danger-foreground shadow-sm hover:bg-danger/90 focus-visible:ring-danger",
       },
       size: {
         default: "h-11 px-5 py-2",

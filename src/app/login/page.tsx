@@ -31,7 +31,7 @@ export default async function LoginPage({
 
   return (
     <main className="bg-background min-h-dvh lg:grid lg:grid-cols-[52fr_48fr]">
-      <section className="from-primary to-primary-gradient-end relative hidden overflow-hidden bg-linear-to-br p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
+      <section className="from-hero to-hero-end relative hidden overflow-hidden bg-linear-to-br p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
         <div
           aria-hidden="true"
           className="absolute -top-28 -right-28 size-112 rounded-full border border-white/15"

@@ -11,7 +11,7 @@
 
 ## 当前里程碑
 
-- **M0 已完成，等待用户批准 M1。** 未经用户明确授权不得进入下一里程碑。
+- **M1 已完成（分支 `m1-ui`），等待用户确认；未经批准不开始 M2。** 未经用户明确授权不得进入下一里程碑。
 - 每个里程碑：先写设计与风险 → 再改代码和测试 → 更新 `docs/development-status.md`（commit、变更、测试、阻塞、下一步）。
 
 ## 安全红线（不可违反）
@@ -34,6 +34,8 @@
 - 领域服务放 `src/server/<领域>/`，分层为 `*-validation`、`*-policy`、`*-management`（事务写）、`*-queries`（只读，返回纯 DTO：Decimal/Date 转字符串，**不要把 Prisma 原始对象传给客户端组件**）、`*-http`、`*-errors`。
 - 金额与数量用 Decimal；业务时区 `Asia/Shanghai`（`src/lib/business-time.ts`），时间戳 UTC。
 - 迁移只增量追加到 `prisma/migrations`，不修改已存在的迁移；新表需在对应里程碑设计审查后才创建。
+- 主题：Cookie `fcg_theme`（`src/lib/theme.ts`）；颜色只用语义令牌，新增令牌要同时给浅色、`[data-theme="dark"]` 和 `system` 深色媒体查询三处赋值（有测试校验）。
+- **不要在 `src/app/dashboard/` 加 `loading.tsx`**：会让调用 `notFound()` 的页面返回 200 而非 404，破坏 ACL 语义（有测试禁止）。
 - `next dev` 会自动改写 `next-env.d.ts`，提交前还原（`git restore next-env.d.ts`）。
 
 ## 测试要求

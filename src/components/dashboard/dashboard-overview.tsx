@@ -281,7 +281,7 @@ export function DashboardOverview({
                 className={cn(
                   "focus-visible:ring-primary-ring rounded-md px-4 py-2 text-center text-sm font-medium outline-none focus-visible:ring-2",
                   isCurrent
-                    ? "bg-primary text-white"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-primary-soft hover:text-primary",
                 )}
                 href={option.href}

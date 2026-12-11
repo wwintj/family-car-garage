@@ -11,6 +11,7 @@ const rootLayout = readSource("src/app/layout.tsx");
 const toastProvider = readSource("src/components/ui/toast-provider.tsx");
 const logoutButton = readSource("src/components/logout-button.tsx");
 const button = readSource("src/components/ui/button.tsx");
+const globals = readSource("src/app/globals.css");
 const confirmDialog = readSource("src/components/ui/confirm-dialog.tsx");
 const dialog = readSource("src/components/ui/dialog.tsx");
 const loginForm = readSource("src/components/login-form.tsx");
@@ -109,7 +110,10 @@ describe("shared confirmation dialog", () => {
       'variant={variant === "danger" ? "danger" : "default"}',
     );
     expect(button).toContain("danger:");
-    expect(button).toContain("bg-danger text-white");
+    // M1: solid button text uses a theme token (white in the light theme).
+    expect(button).toContain("bg-danger text-danger-foreground");
+    expect(button).not.toContain("text-white");
+    expect(globals).toContain("--danger-foreground: #ffffff");
     expect(button).toContain("focus-visible:ring-danger");
   });
 

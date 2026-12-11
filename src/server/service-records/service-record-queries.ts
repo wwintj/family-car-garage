@@ -5,6 +5,7 @@ import type {
   ServiceRecordDetailDto,
   ServiceRecordVersionDto,
   ServiceSummaryDto,
+  ServiceVehicleDto,
   VehicleServicePageDto,
 } from "@/lib/service-record-types";
 import { getPrismaClient } from "@/server/db/prisma";
@@ -22,6 +23,24 @@ const serviceVehicleSelect = {
   model: true,
   status: true,
 } satisfies Prisma.VehicleSelect;
+
+// Copy only the plain vehicle fields so Prisma relations (with Decimal values)
+// never reach client components through the DTO.
+function mapServiceVehicle(vehicle: {
+  id: string;
+  name: string;
+  brand: string;
+  model: string;
+  status: ServiceVehicleDto["status"];
+}): ServiceVehicleDto {
+  return {
+    id: vehicle.id,
+    name: vehicle.name,
+    brand: vehicle.brand,
+    model: vehicle.model,
+    status: vehicle.status,
+  };
+}
 
 const versionSelect = {
   id: true,
@@ -145,7 +164,7 @@ export async function getVehicleServicePageForUser(
     );
 
   return {
-    vehicle,
+    vehicle: mapServiceVehicle(vehicle),
     records,
     maintenanceSummary: summarizeServiceRecords(records, "MAINTENANCE"),
     repairSummary: summarizeServiceRecords(records, "REPAIR"),
@@ -187,7 +206,7 @@ export async function getServiceRecordForUser(
     id: record.id,
     createdAt: record.createdAt.toISOString(),
     createdByDisplayName: record.createdBy.displayName,
-    vehicle,
+    vehicle: mapServiceVehicle(vehicle),
     versions: record.versions.map(mapVersion),
   };
 }

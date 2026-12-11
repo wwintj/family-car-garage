@@ -1,10 +1,18 @@
 @import "tailwindcss";
 
+/*
+ * Light garage palette (approved baseline). Dark values live in the
+ * [data-theme="dark"] block and the system media query below.
+ */
 :root {
+  color-scheme: light;
+
   --background: #f4f7f8;
   --surface: #ffffff;
   --surface-soft: #eef5f6;
   --auth-panel: #f7fafa;
+  --surface-glass: rgb(255 255 255 / 0.82);
+  --body-glow: rgb(255 255 255 / 0.5);
 
   --foreground: #1f2937;
   --muted-foreground: #667085;
@@ -15,6 +23,10 @@
   --primary-soft: #e7f3f4;
   --primary-ring: #8cc4c9;
   --primary-gradient-end: #2b828b;
+  --primary-foreground: #ffffff;
+
+  --hero: #1f6f78;
+  --hero-end: #2b828b;
 
   --border: #d8e2e5;
   --border-strong: #b9c9cd;
@@ -24,6 +36,99 @@
 
   --danger: #c2414b;
   --danger-soft: #fff1f2;
+  --danger-foreground: #ffffff;
+
+  --selection: #d5eaec;
+  --selection-foreground: #185b63;
+
+  --overlay: rgb(31 41 55 / 0.35);
+}
+
+/*
+ * Automotive dark palette: near-black slate, low-saturation teal accent.
+ * Repeated for the explicit dark choice and for "system" on dark devices;
+ * keep both blocks identical.
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #0b1015;
+  --surface: #121a22;
+  --surface-soft: #18222c;
+  --auth-panel: #0e151c;
+  --surface-glass: rgb(18 26 34 / 0.78);
+  --body-glow: rgb(94 196 204 / 0.06);
+
+  --foreground: #e6edf3;
+  --muted-foreground: #9aa8b5;
+  --subtle-foreground: #6b7886;
+
+  --primary: #5ec4cc;
+  --primary-hover: #7fd2d8;
+  --primary-soft: #16343a;
+  --primary-ring: #3c8e96;
+  --primary-gradient-end: #3fa6ae;
+  --primary-foreground: #062a2e;
+
+  --hero: #0f3a40;
+  --hero-end: #17525a;
+
+  --border: #24303b;
+  --border-strong: #354452;
+
+  --success: #5cc48a;
+  --success-soft: #143224;
+
+  --danger: #f2858c;
+  --danger-soft: #3a1a1e;
+  --danger-foreground: #3b0a0f;
+
+  --selection: #1f4a50;
+  --selection-foreground: #e6edf3;
+
+  --overlay: rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    color-scheme: dark;
+
+    --background: #0b1015;
+    --surface: #121a22;
+    --surface-soft: #18222c;
+    --auth-panel: #0e151c;
+    --surface-glass: rgb(18 26 34 / 0.78);
+    --body-glow: rgb(94 196 204 / 0.06);
+
+    --foreground: #e6edf3;
+    --muted-foreground: #9aa8b5;
+    --subtle-foreground: #6b7886;
+
+    --primary: #5ec4cc;
+    --primary-hover: #7fd2d8;
+    --primary-soft: #16343a;
+    --primary-ring: #3c8e96;
+    --primary-gradient-end: #3fa6ae;
+    --primary-foreground: #062a2e;
+
+    --hero: #0f3a40;
+    --hero-end: #17525a;
+
+    --border: #24303b;
+    --border-strong: #354452;
+
+    --success: #5cc48a;
+    --success-soft: #143224;
+
+    --danger: #f2858c;
+    --danger-soft: #3a1a1e;
+    --danger-foreground: #3b0a0f;
+
+    --selection: #1f4a50;
+    --selection-foreground: #e6edf3;
+
+    --overlay: rgb(0 0 0 / 0.6);
+  }
 }
 
 @theme inline {
@@ -31,6 +136,7 @@
   --color-surface: var(--surface);
   --color-surface-soft: var(--surface-soft);
   --color-auth-panel: var(--auth-panel);
+  --color-surface-glass: var(--surface-glass);
 
   --color-foreground: var(--foreground);
   --color-muted-foreground: var(--muted-foreground);
@@ -41,6 +147,10 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-ring: var(--primary-ring);
   --color-primary-gradient-end: var(--primary-gradient-end);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-hero: var(--hero);
+  --color-hero-end: var(--hero-end);
 
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
@@ -50,6 +160,9 @@
 
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-danger-foreground: var(--danger-foreground);
+
+  --color-overlay: var(--overlay);
 }
 
 * {
@@ -63,7 +176,7 @@ html {
 body {
   margin: 0;
   background:
-    linear-gradient(to bottom, rgb(255 255 255 / 0.5), transparent 24rem),
+    linear-gradient(to bottom, var(--body-glow), transparent 24rem),
     var(--background);
   color: var(--foreground);
   font-family:
@@ -77,15 +190,33 @@ body {
     "Microsoft YaHei",
     Arial,
     sans-serif;
+  font-variant-numeric: tabular-nums;
   text-rendering: optimizeLegibility;
 }
 
-button,
-input {
-  font: inherit;
+/*
+ * Layered so Tailwind text-size utilities on buttons/inputs still apply.
+ * (Unlayered, this rule silently overrode every text-* class on them.)
+ */
+@layer base {
+  button,
+  input {
+    font: inherit;
+  }
 }
 
 ::selection {
-  background: #d5eaec;
-  color: #185b63;
+  background: var(--selection);
+  color: var(--selection-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

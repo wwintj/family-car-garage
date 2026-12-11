@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { ServiceRecordPage } from "@/components/service-records/service-record-page";
+import { QUICK_ADD_PARAM, resolveServiceQuickAdd } from "@/lib/quick-add";
 import { getVehicleServicePageForUser } from "@/server/service-records/service-record-queries";
 
 import { requireDashboardUser } from "../../../_lib/dashboard-auth";
@@ -9,8 +10,10 @@ export const dynamic = "force-dynamic";
 
 export default async function VehicleServicePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ vehicleId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { user } = await requireDashboardUser();
   const { vehicleId } = await params;
@@ -28,5 +31,12 @@ export default async function VehicleServicePage({
     notFound();
   }
 
-  return <ServiceRecordPage data={data} />;
+  const initialCreateType = resolveServiceQuickAdd(
+    (await searchParams)[QUICK_ADD_PARAM],
+    data.vehicle,
+  );
+
+  return (
+    <ServiceRecordPage data={data} initialCreateType={initialCreateType} />
+  );
 }

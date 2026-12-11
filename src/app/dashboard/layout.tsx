@@ -1,4 +1,9 @@
+import { cookies } from "next/headers";
+
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import type { QuickAddVehicle } from "@/lib/quick-add";
+import { parseThemePreference, THEME_COOKIE_NAME } from "@/lib/theme";
+import { listVehiclesForUser } from "@/server/vehicles/vehicle-queries";
 
 import { requireDashboardUser } from "./_lib/dashboard-auth";
 
@@ -10,9 +15,28 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }>) {
   const { user } = await requireDashboardUser();
+  const cookieStore = await cookies();
+  const themePreference = parseThemePreference(
+    cookieStore.get(THEME_COOKIE_NAME)?.value,
+  );
+  // Same ACL-filtered query as the vehicle list page; only active vehicles
+  // and only the fields the quick-add picker needs reach the client.
+  const vehicles = await listVehiclesForUser({ id: user.id, role: user.role });
+  const quickAddVehicles: QuickAddVehicle[] = vehicles
+    .filter((vehicle) => vehicle.status === "ACTIVE")
+    .map((vehicle) => ({
+      id: vehicle.id,
+      name: vehicle.name,
+      powertrain: vehicle.powertrain,
+    }));
 
   return (
-    <DashboardShell displayName={user.displayName} role={user.role}>
+    <DashboardShell
+      displayName={user.displayName}
+      quickAddVehicles={quickAddVehicles}
+      role={user.role}
+      themePreference={themePreference}
+    >
       {children}
     </DashboardShell>
   );

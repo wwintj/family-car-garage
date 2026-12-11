@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ClipboardList, Wrench } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 
 import { CreateServiceRecordDialog } from "@/components/service-records/create-service-record-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,8 +49,25 @@ function SummaryCard({
   );
 }
 
-export function ServiceRecordPage({ data }: { data: VehicleServicePageDto }) {
-  const [createType, setCreateType] = useState<ServiceRecordType | null>(null);
+export function ServiceRecordPage({
+  data,
+  initialCreateType = null,
+}: {
+  data: VehicleServicePageDto;
+  initialCreateType?: ServiceRecordType | null;
+}) {
+  const [createType, setCreateType] = useState<ServiceRecordType | null>(
+    initialCreateType,
+  );
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    // Opened from quick add: drop ?new= so a reload does not reopen the dialog.
+    if (initialCreateType) {
+      router.replace(pathname, { scroll: false });
+    }
+  }, [initialCreateType, pathname, router]);
   const { vehicle } = data;
   const canAdd = vehicle.status === "ACTIVE";
 
