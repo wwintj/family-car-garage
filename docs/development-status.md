@@ -11,7 +11,7 @@
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`                                                         |
 | 分支 / 基线 | `m2-vehicle-profile`，基于 `main` @ `ff79270`（M1；main 已本地快进合并 m1-ui，未推送；`origin/main` 仍为 `b8e6b13`） |
 | 当前里程碑  | **M2 已完成，等待用户验收；未经批准不开始 M3**                                                                       |
-| 未提交变更  | M2 全部改动尚未提交（等用户同意后在 `m2-vehicle-profile` 本地提交）                                                  |
+| 未提交变更  | 无（M2 已在 `m2-vehicle-profile` 本地提交 `f6f0906`，未推送、未合并入 main）                                         |
 
 ## 里程碑进度
 
@@ -30,7 +30,7 @@
 - 新迁移 `20261212090000_vehicle_m2_specs_observations`（4 表、8 Trigger、3 个审计动作）；旧迁移未改。
 - 门禁全过（65 文件 / 692 用例）；隔离库带旧数据升级、Trigger 8/8、原有端到端 41/41、M2 端到端 33/33；浏览器桌面/手机、浅/深色检查通过。
 - 改动 `src/test/m1-ui.test.ts` 的快捷入口断言（新增“记里程”），详见 M2 报告第 2 节。
-- 下一步：用户验收 → 同意后在 `m2-vehicle-profile` 本地提交 → 等待 M3 授权。
+- 用户同意后已本地提交 `f6f0906`（未推送、未合并）。下一步：等待用户授权 M3。
 
 ## M1 已完成（2026-12-12）
 
