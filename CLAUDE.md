@@ -1,0 +1,66 @@
+# CLAUDE.md — Family Car Garage（FCG 2.0）
+
+家庭内部私有车辆全生命周期管理系统。本仓库是**已有工程的增量开发**，禁止重建项目。
+
+## 恢复流程（每次新会话先做）
+
+1. 读本文件和 `docs/development-status.md`（当前里程碑、未完成项、阻塞）。
+2. `git status`、`git log -1 --oneline`、`git branch --show-current`，与 status 记录核对；不一致先报告，不重复开发。
+3. 需求以 `docs/fcg-2.0-prd.md`、`docs/fcg-2.0-architecture.md`、`docs/development-roadmap.md` 为准；用户原始规范在 `docs/spec/`（只读，不修改，已排除在 Prettier 之外）。
+4. 原 `docs/product-baseline.md`、`docs/deployment-baseline.md` 保留；与新规范冲突时记录到 PRD 第 5 节并等待用户决策。
+
+## 当前里程碑
+
+- **M0 已完成，等待用户批准 M1。** 未经用户明确授权不得进入下一里程碑。
+- 每个里程碑：先写设计与风险 → 再改代码和测试 → 更新 `docs/development-status.md`（commit、变更、测试、阻塞、下一步）。
+
+## 安全红线（不可违反）
+
+- 不连接、不读取、不修改生产数据库或生产服务器（`car.zhec.org`、`/opt/family-car-garage`、`/var/lib/family-car-garage`）；不运行生产 `prisma migrate deploy`；不碰同服务器上的 `b2c-store`、`b2c-coldshrink`。
+- 不读取、打印或提交任何真实凭据（`.env*` 已被 gitignore，不覆盖已有 `.env`）。
+- 仓库中不得出现真实 VIN、车牌、家庭成员信息或硬编码车辆；测试只用匿名合成数据。
+- 不 push、不部署、不 force push、不 `reset --hard`、不 `clean -fd`；提交前先确认只含本次文件并征得用户同意。
+- 不擅自升级依赖；不引入微服务、Redis、独立向量库或切换 ORM。
+- 不跳过、不弱化测试，不关闭门禁；无法运行的检查标记“未验证”，不把 mock/skip 当真实数据库验收。
+- 本机 3306（MariaDB）与 3307（MySQL）属于其他项目，不要连接或修改。
+
+## 必须保留的既有机制
+
+用户名密码 + MySQL 数据库 Session（只存 Token 哈希）、无公开注册、超管创建账户、首次改密门禁、车辆 ACL（仅 `SUPER_ADMIN` 看全部，未授权返回 404）、正式记录只追加版本更正（仅超管）、追加式 AuditLog（应用层 + DB Trigger）、`APP_URL` 同源检查、事务与行锁。新功能（API、AI 工具、附件、通知、搜索、导出）必须复用 `src/server` 服务层的鉴权，不另开通道。
+
+## 工程约定
+
+- 栈：Next.js 16 App Router、React 19、TypeScript strict、Tailwind 4 + shadcn、Prisma 7（`@prisma/adapter-mariadb`）、MySQL 8、Zod 4、Vitest 4；Node 24、pnpm 11（`pnpm install --frozen-lockfile`）。
+- 领域服务放 `src/server/<领域>/`，分层为 `*-validation`、`*-policy`、`*-management`（事务写）、`*-queries`（只读，返回纯 DTO：Decimal/Date 转字符串，**不要把 Prisma 原始对象传给客户端组件**）、`*-http`、`*-errors`。
+- 金额与数量用 Decimal；业务时区 `Asia/Shanghai`（`src/lib/business-time.ts`），时间戳 UTC。
+- 迁移只增量追加到 `prisma/migrations`，不修改已存在的迁移；新表需在对应里程碑设计审查后才创建。
+- `next dev` 会自动改写 `next-env.d.ts`，提交前还原（`git restore next-env.d.ts`）。
+
+## 测试要求
+
+每次改动后运行，全部通过才算完成：
+
+```bash
+pnpm prisma:generate
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm format:check
+pnpm build
+```
+
+全新克隆必须先 `pnpm prisma:generate`，否则 18 个测试文件因缺少生成的 Prisma Client 失败。单元测试不连接数据库。
+
+## 隔离数据库验证（仅本地临时实例）
+
+M0 使用的方法：
+
+1. 用 Homebrew `mysql@8.4` 在临时目录 `--initialize-insecure` 初始化，以 `--port=3317 --bind-address=127.0.0.1 --log-bin-trust-function-creators=1` 启动。
+2. 建测试库和随机密码的专用测试账号；在 shell 中导出与 `.env.example` 同名的变量（`DATABASE_URL` 指向 3317，`UPLOAD_BASE_DIR` 等指向临时目录，`APP_URL=http://localhost:<端口>`），不写入仓库。
+3. `pnpm prisma migrate deploy` → `pnpm admin:bootstrap`（交互式，可用 `expect` 驱动）→ `pnpm exec next dev --port <端口>`。
+4. MySQL 重启后要先用 `mysql` 客户端以测试账号登录一次，否则应用请求会因认证缓存为空而 503（风险 R2）。
+5. 结束后停止临时实例并删除数据目录。
+
+## 已知问题
+
+见 `docs/m0-baseline-report.md` 第 5 节与 `docs/development-status.md`（R1、R2、D1、R3、R4）。
