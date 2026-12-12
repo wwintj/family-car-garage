@@ -11,8 +11,9 @@
 
 ## 当前里程碑
 
-- **M8（维修工单联动）已完成并本地提交 `da8e8b7`（分支 `m8-work-orders`，基于含 M7 的 main `d372a73`，未推送、未合并入 main）。** 未经用户明确授权不得进入 M9。M0–M7 已本地提交并合并入 main，均未推送。
-- 工单提交是一次事务：要在同一事务里复用既有写入，用已加锁的内部函数（`issueLocked`、`reverseLocked`、`createEventLocked`、`writeServiceItemLocked`、`versionCreateData`），不要复制逻辑。MySQL 不允许 CHECK 引用带外键动作的列（3823），这类规则写在 Trigger 里。每追加一个迁移，M6、M7 测试里的迁移目录计数都要加 1（报告为改动的既有测试）。
+- **M9（改装与质保）已完成，用户已验收并本地提交（分支 `m9-mods-warranty`，基于含 M8 的 main `4dcc1f7`，未推送、未合并入 main）。** 未经用户明确授权不得进入 M10。到期推送已由用户同意放到 M12。M0–M8 已本地提交并合并入 main，均未推送。
+- 工单提交是一次事务：要在同一事务里复用既有写入，用已加锁的内部函数（`issueLocked`、`reverseLocked`、`createEventLocked`、`writeServiceItemLocked`、`versionCreateData`、M9 的 `addCoveragesLocked`、`writeVehicleSpecLocked`），不要复制逻辑。
+- 质保 / 套餐状态由 `src/lib/warranty-types.ts` 的 `termStatus` 读取时计算，不存储、不发通知；套餐次数 = 总次数 − 未作废抵扣之和，扣减前按 ID 锁套餐行。改装更新当前配置时原厂值不覆盖。MySQL JSON 列会重排对象键，比较 JSON 内容前先规范化（如 `readCandidates`）。MySQL 不允许 CHECK 引用带外键动作的列（3823），这类规则写在 Trigger 里。每追加一个迁移，M6、M7 测试里的迁移目录计数都要加 1，M9 测试里的计数和“最后一个迁移”也要改（报告为改动的既有测试）。
 - 库存只能通过 `InventoryOperation` + `InventoryMovement` 改变（只追加，批次 `onHand` 有 CHECK）；数量 / 金额只用 `src/lib/inventory-math.ts` 的 BigInt 精确计算，不用浮点；`tsconfig` 目标低于 ES2020，不能写 `0n` 字面量，用 `BigInt(0)`。写操作带提交编号幂等，锁顺序 会话 → 用户 → 车辆 → 零件 → 批次。
 - 提醒只从 M5 计划推导（`src/lib/maintenance-reminders.ts`），后台任务靠数据库租约 + 唯一索引防重复；服务器组件不要从 `"use client"` 文件导入常量（只会拿到引用，有测试）。
 - 保养计划由纯函数 `src/lib/maintenance-plan.ts` 每次读取时计算，不存储；没有依据不生成日期；只有超管能建规则，且只能用已确认草稿或手工建，系统不自动设定厂家周期。schema 既有行不能被 `prisma format` 重新对齐（有测试按原文比对），新增反向关联用短字段名。

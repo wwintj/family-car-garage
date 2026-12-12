@@ -11,7 +11,9 @@ import {
   compareDecimal,
   normalizeDecimal,
 } from "@/lib/inventory-math";
+import { COVERAGE_KINDS, type CoverageKindName } from "@/lib/warranty-types";
 import {
+  WORK_ORDER_MAX_COVERAGE,
   WORK_ORDER_MAX_FILES,
   WORK_ORDER_MAX_ITEMS,
   WORK_ORDER_MAX_STOCK_LINES,
@@ -28,6 +30,10 @@ import {
   createServiceRecordSchema,
   type CreateServiceRecordInput,
 } from "@/server/service-records/service-record-validation";
+import {
+  coverageInputSchema,
+  type CoverageInput,
+} from "@/server/warranty/warranty-validation";
 
 export const workOrderIdSchema = z
   .string()
@@ -124,6 +130,29 @@ export const workOrderPayloadSchema = z
     attachmentIds: z
       .array(looseId)
       .max(WORK_ORDER_MAX_FILES, `附件最多 ${WORK_ORDER_MAX_FILES} 个`),
+    coverage: z
+      .array(
+        z
+          .object({
+            itemIndex: z.number().int().min(0).max(999).nullable(),
+            kind: z.enum(
+              COVERAGE_KINDS as [CoverageKindName, ...CoverageKindName[]],
+            ),
+            packageItemId: looseId.nullable(),
+            policyId: looseId.nullable(),
+            claimId: looseId.nullable(),
+            quantity: looseText(10),
+            estimatedValue: looseOptional(20),
+            notes: looseOptional(300),
+          })
+          .strict(),
+      )
+      .max(
+        WORK_ORDER_MAX_COVERAGE,
+        `费用承担最多 ${WORK_ORDER_MAX_COVERAGE} 项`,
+      )
+      .optional()
+      .transform((value) => value ?? []),
   })
   .strict() satisfies z.ZodType<WorkOrderPayload, unknown>;
 
@@ -173,6 +202,8 @@ export type WorkOrderSubmission = {
   stock: SubmitStockLine[];
   upkeep: SubmitUpkeep[];
   attachmentIds: string[];
+  /** serviceItemId is filled in once the items exist. */
+  coverage: Array<{ itemIndex: number | null; input: CoverageInput }>;
 };
 
 function boundedDecimal(
@@ -301,6 +332,35 @@ export function toSubmission(
     upkeep.push(entry);
   });
 
+  const coverage: WorkOrderSubmission["coverage"] = [];
+  payload.coverage.forEach((entry, index) => {
+    const where = `费用承担第 ${index + 1} 项`;
+    if (entry.itemIndex !== null && entry.itemIndex >= payload.items.length) {
+      issues.push(`${where}：对应的明细不存在`);
+      return;
+    }
+    const quantity = /^\d{1,2}$/.test(entry.quantity.trim())
+      ? Number(entry.quantity.trim())
+      : NaN;
+    const parsed = coverageInputSchema.safeParse({
+      serviceItemId: null,
+      kind: entry.kind,
+      packageItemId: entry.packageItemId,
+      policyId: entry.policyId,
+      claimId: entry.claimId,
+      quantity: Number.isNaN(quantity) ? 0 : quantity,
+      estimatedValue: entry.estimatedValue,
+      notes: entry.notes,
+    });
+    if (!parsed.success) {
+      issues.push(
+        ...parsed.error.issues.map((issue) => `${where}：${issue.message}`),
+      );
+      return;
+    }
+    coverage.push({ itemIndex: entry.itemIndex, input: parsed.data });
+  });
+
   const attachmentIds = [...new Set(payload.attachmentIds)];
   if (attachmentIds.some((id) => !workOrderIdSchema.safeParse(id).success)) {
     issues.push("附件无效");
@@ -324,6 +384,7 @@ export function toSubmission(
       stock,
       upkeep,
       attachmentIds,
+      coverage,
     },
   };
 }

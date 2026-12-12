@@ -45,6 +45,7 @@ import { createEventLocked } from "@/server/maintenance/maintenance-management";
 import { MaintenanceError } from "@/server/maintenance/maintenance-errors";
 import { writeServiceItemLocked } from "@/server/service-items/service-item-management";
 import { versionCreateData } from "@/server/service-records/service-record-management";
+import { addCoveragesLocked } from "@/server/warranty/warranty-management";
 
 import { WorkOrderError, type WorkOrderErrorCode } from "./work-order-errors";
 import {
@@ -449,14 +450,16 @@ export async function submitWorkOrderDraft(
     });
 
     // 3. Items bought for this order.
+    const itemIds: string[] = [];
     for (const item of order.items) {
-      await writeServiceItemLocked(tx, {
+      const written = await writeServiceItemLocked(tx, {
         actorUserId: actor.userId,
         ipAddress: actor.ipAddress,
         vehicleId,
         serviceRecordId: record.id,
         input: item,
       });
+      itemIds.push(written.id);
     }
 
     // 4. Stock issued from household inventory.
@@ -542,6 +545,22 @@ export async function submitWorkOrderDraft(
       });
     }
 
+    // 7. Who bore the cost (M9): package uses are locked and counted here,
+    // after parts and batches, so a package that runs out rolls it all back.
+    if (order.coverage.length > 0) {
+      await addCoveragesLocked(
+        tx,
+        actor,
+        vehicleId,
+        record.id,
+        order.coverage.map((entry) => ({
+          ...entry.input,
+          serviceItemId:
+            entry.itemIndex === null ? null : itemIds[entry.itemIndex],
+        })),
+      );
+    }
+
     await tx.workOrderDraft.update({
       where: { id: draftId },
       data: {
@@ -568,6 +587,7 @@ export async function submitWorkOrderDraft(
         stockLineCount: order.stock.length,
         upkeepCount: order.upkeep.length,
         fileCount: order.attachmentIds.length,
+        coverageCount: order.coverage.length,
       },
     );
 

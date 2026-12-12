@@ -22,6 +22,7 @@ import {
 } from "@/lib/work-order-types";
 import { getPrismaClient } from "@/server/db/prisma";
 import { knowledgeVehicleWhere } from "@/server/knowledge/knowledge-actor";
+import { getCoverageOptions } from "@/server/warranty/warranty-queries";
 
 import { workOrderPayloadSchema } from "./work-order-validation";
 
@@ -137,6 +138,9 @@ export async function getWorkOrderDraftPageForUser(
   }
 
   const payload = workOrderPayloadSchema.safeParse(draft.payload);
+  // Every package not voided is offered; dates and mileage are checked
+  // against the order when it is submitted.
+  const coverage = await getCoverageOptions(vehicleId, null, null);
 
   return {
     vehicle,
@@ -190,6 +194,7 @@ export async function getWorkOrderDraftPageForUser(
         originalName: file.originalName,
         createdAt: file.createdAt.toISOString(),
       })),
+      coverage,
     },
   };
 }

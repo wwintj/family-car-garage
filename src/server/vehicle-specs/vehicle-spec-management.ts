@@ -124,7 +124,7 @@ async function customKeyExists(
   return existing !== null;
 }
 
-function mapVersionConflict(error: unknown): never {
+export function mapVersionConflict(error: unknown): never {
   if (
     error instanceof Prisma.PrismaClientKnownRequestError &&
     error.code === "P2002"
@@ -133,6 +133,130 @@ function mapVersionConflict(error: unknown): never {
   }
 
   throw error;
+}
+
+/**
+ * Appends one specification version inside the caller's transaction, after
+ * the caller has locked session, user and vehicle and checked that the actor
+ * may edit specifications. Used by modification projects (M9) so a
+ * configuration change and its project link commit together.
+ */
+export async function writeVehicleSpecLocked(
+  transaction: TransactionClient,
+  target: {
+    actorUserId: string;
+    ipAddress: string | null;
+    vehicle: {
+      id: string;
+      powertrain: Parameters<typeof isSpecApplicableToPowertrain>[1];
+    };
+    input: SetVehicleSpecInput;
+    auditMetadata?: Record<string, unknown>;
+  },
+): Promise<{ key: string; versionNumber: number; versionId: string }> {
+  const { input, vehicle } = target;
+  let key = input.key;
+
+  if (key === NEW_CUSTOM_SPEC_KEY) {
+    key = `custom.${randomBytes(6).toString("hex")}`;
+  } else if (key.startsWith("custom.")) {
+    // An existing custom key may only be reused for this vehicle.
+    if (!(await customKeyExists(transaction, vehicle.id, key))) {
+      throw new VehicleSpecError("SPEC_NOT_FOUND");
+    }
+  } else {
+    const definition = getVehicleSpecDefinition(key);
+
+    if (
+      !definition ||
+      !isSpecApplicableToPowertrain(definition, vehicle.powertrain)
+    ) {
+      throw new VehicleSpecError("SPEC_NOT_APPLICABLE");
+    }
+  }
+
+  const existing = await findSpecWithLatestVersion(
+    transaction,
+    vehicle.id,
+    input.scope,
+    key,
+  );
+  const latest = existing?.versions[0] ?? null;
+
+  if (
+    latest &&
+    !latest.isRemoved &&
+    latest.value === input.value &&
+    latest.unit === input.unit &&
+    latest.customLabel === input.customLabel &&
+    latest.source === input.source &&
+    latest.sourceNote === input.sourceNote &&
+    latest.confirmation === input.confirmation
+  ) {
+    throw new VehicleSpecError("NO_CHANGES");
+  }
+
+  let specificationId = existing?.id ?? null;
+
+  if (!specificationId) {
+    const count = await transaction.vehicleSpecification.count({
+      where: { vehicleId: vehicle.id, scope: input.scope },
+    });
+
+    if (count >= MAX_SPECS_PER_SCOPE) {
+      throw new VehicleSpecError("TOO_MANY_SPECS");
+    }
+
+    const created = await transaction.vehicleSpecification.create({
+      data: {
+        vehicleId: vehicle.id,
+        scope: input.scope,
+        key,
+        createdByUserId: target.actorUserId,
+      },
+      select: { id: true },
+    });
+    specificationId = created.id;
+  }
+
+  const versionNumber = (latest?.versionNumber ?? 0) + 1;
+
+  const version = await transaction.vehicleSpecificationVersion.create({
+    data: {
+      specificationId,
+      versionNumber,
+      value: input.value,
+      unit: input.unit,
+      customLabel: input.customLabel,
+      source: input.source,
+      sourceNote: input.sourceNote,
+      confirmation: input.confirmation,
+      isRemoved: false,
+      reason: input.reason,
+      createdByUserId: target.actorUserId,
+    },
+    select: { id: true },
+  });
+  await appendAuditLog(
+    {
+      actorUserId: target.actorUserId,
+      action: AuditAction.VEHICLE_SPEC_CHANGED,
+      targetType: "VehicleSpecification",
+      targetId: specificationId,
+      metadata: {
+        vehicleId: vehicle.id,
+        scope: input.scope,
+        key,
+        versionNumber,
+        change: "SET",
+        ...target.auditMetadata,
+      },
+      ipAddress: target.ipAddress,
+    },
+    transaction,
+  );
+
+  return { key, versionNumber, versionId: version.id };
 }
 
 export async function setVehicleSpecification(
@@ -147,106 +271,14 @@ export async function setVehicleSpecification(
         actor,
         vehicleId,
       );
-      let key = input.key;
-
-      if (key === NEW_CUSTOM_SPEC_KEY) {
-        key = `custom.${randomBytes(6).toString("hex")}`;
-      } else if (key.startsWith("custom.")) {
-        // An existing custom key may only be reused for this vehicle.
-        if (!(await customKeyExists(transaction, current.vehicle.id, key))) {
-          throw new VehicleSpecError("SPEC_NOT_FOUND");
-        }
-      } else {
-        const definition = getVehicleSpecDefinition(key);
-
-        if (
-          !definition ||
-          !isSpecApplicableToPowertrain(definition, current.vehicle.powertrain)
-        ) {
-          throw new VehicleSpecError("SPEC_NOT_APPLICABLE");
-        }
-      }
-
-      const existing = await findSpecWithLatestVersion(
-        transaction,
-        current.vehicle.id,
-        input.scope,
-        key,
-      );
-      const latest = existing?.versions[0] ?? null;
-
-      if (
-        latest &&
-        !latest.isRemoved &&
-        latest.value === input.value &&
-        latest.unit === input.unit &&
-        latest.customLabel === input.customLabel &&
-        latest.source === input.source &&
-        latest.sourceNote === input.sourceNote &&
-        latest.confirmation === input.confirmation
-      ) {
-        throw new VehicleSpecError("NO_CHANGES");
-      }
-
-      let specificationId = existing?.id ?? null;
-
-      if (!specificationId) {
-        const count = await transaction.vehicleSpecification.count({
-          where: { vehicleId: current.vehicle.id, scope: input.scope },
-        });
-
-        if (count >= MAX_SPECS_PER_SCOPE) {
-          throw new VehicleSpecError("TOO_MANY_SPECS");
-        }
-
-        const created = await transaction.vehicleSpecification.create({
-          data: {
-            vehicleId: current.vehicle.id,
-            scope: input.scope,
-            key,
-            createdByUserId: current.actor.id,
-          },
-          select: { id: true },
-        });
-        specificationId = created.id;
-      }
-
-      const versionNumber = (latest?.versionNumber ?? 0) + 1;
-
-      await transaction.vehicleSpecificationVersion.create({
-        data: {
-          specificationId,
-          versionNumber,
-          value: input.value,
-          unit: input.unit,
-          customLabel: input.customLabel,
-          source: input.source,
-          sourceNote: input.sourceNote,
-          confirmation: input.confirmation,
-          isRemoved: false,
-          reason: input.reason,
-          createdByUserId: current.actor.id,
-        },
+      const written = await writeVehicleSpecLocked(transaction, {
+        actorUserId: current.actor.id,
+        ipAddress: actor.ipAddress,
+        vehicle: current.vehicle,
+        input,
       });
-      await appendAuditLog(
-        {
-          actorUserId: current.actor.id,
-          action: AuditAction.VEHICLE_SPEC_CHANGED,
-          targetType: "VehicleSpecification",
-          targetId: specificationId,
-          metadata: {
-            vehicleId: current.vehicle.id,
-            scope: input.scope,
-            key,
-            versionNumber,
-            change: "SET",
-          },
-          ipAddress: actor.ipAddress,
-        },
-        transaction,
-      );
 
-      return { key, versionNumber };
+      return { key: written.key, versionNumber: written.versionNumber };
     });
   } catch (error) {
     mapVersionConflict(error);

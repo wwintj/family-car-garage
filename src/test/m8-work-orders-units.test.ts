@@ -287,7 +287,7 @@ describe("M8 schema and migration", () => {
     const names = readdirSync("prisma/migrations").filter((name) =>
       /^\d/.test(name),
     );
-    expect(names.at(-1)).toBe("20261216090000_work_orders");
+    expect(names).toContain("20261216090000_work_orders"); // M9 appended mods_warranty after it
   });
 
   it("appends three audit actions after the existing 49", () => {

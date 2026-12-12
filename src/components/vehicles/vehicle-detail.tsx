@@ -13,6 +13,8 @@ import {
   KeyRound,
   Pencil,
   RotateCcw,
+  ShieldCheck,
+  Sparkles,
   Wrench,
 } from "lucide-react";
 import Link from "next/link";
@@ -211,6 +213,44 @@ export function VehicleDetail({
           >
             <ClipboardList aria-hidden="true" className="size-4" />
             技术档案
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-foreground text-lg font-semibold">
+              质保与套餐
+            </h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              厂家质保、延保、保养套餐剩余次数和索赔。
+            </p>
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/warranty`}
+          >
+            <ShieldCheck aria-hidden="true" className="size-4" />
+            质保与套餐
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-foreground text-lg font-semibold">改装</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              改装计划、原厂与当前配置对比、施工和安装记录。
+            </p>
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/modifications`}
+          >
+            <Sparkles aria-hidden="true" className="size-4" />
+            改装
           </Link>
         </div>
       </section>

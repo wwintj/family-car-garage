@@ -8,6 +8,7 @@ import {
   withKnowledgeRoute,
 } from "@/server/knowledge/knowledge-http";
 import { maintenanceErrorResponse } from "@/server/maintenance/maintenance-http";
+import { warrantyErrorResponse } from "@/server/warranty/warranty-http";
 
 import { WorkOrderError, type WorkOrderErrorCode } from "./work-order-errors";
 
@@ -34,7 +35,11 @@ const ERROR_RESPONSES: Record<WorkOrderErrorCode, [number, string]> = {
 
 export function workOrderErrorResponse(error: unknown): NextResponse | null {
   if (!(error instanceof WorkOrderError)) {
-    return inventoryErrorResponse(error) ?? maintenanceErrorResponse(error);
+    return (
+      inventoryErrorResponse(error) ??
+      maintenanceErrorResponse(error) ??
+      warrantyErrorResponse(error)
+    );
   }
 
   const [status, message] = ERROR_RESPONSES[error.code];
@@ -51,8 +56,8 @@ type KnowledgeRouteHandler<C> = Parameters<typeof withKnowledgeRoute<C>>[1];
 
 /**
  * Same gates as every other route (same-origin check, authentication,
- * first-login password gate, generic 503). Stock and maintenance errors
- * raised inside a work order keep their own messages.
+ * first-login password gate, generic 503). Stock, maintenance and package
+ * errors raised inside a work order keep their own messages.
  */
 export function withWorkOrderRoute<C>(
   options: { adminOnly: boolean; failureMessage: string },

@@ -1,6 +1,10 @@
 // M8 work orders: shared types, limits and pure calculations. No React, no
 // server imports, so server components and client components can both use it.
 
+import type {
+  CoverageKindName,
+  CoverageOptionsDto,
+} from "@/lib/warranty-types";
 import {
   MONEY_SCALE,
   fromUnits,
@@ -12,6 +16,7 @@ export const WORK_ORDER_MAX_ITEMS = 30;
 export const WORK_ORDER_MAX_STOCK_LINES = 30;
 export const WORK_ORDER_MAX_UPKEEP = 30;
 export const WORK_ORDER_MAX_FILES = 20;
+export const WORK_ORDER_MAX_COVERAGE = 30;
 /** Serialized draft payload limit (bytes of JSON). */
 export const WORK_ORDER_MAX_PAYLOAD_BYTES = 64 * 1024;
 export const WORK_ORDER_UNTITLED = "未命名工单";
@@ -64,6 +69,19 @@ export type WorkOrderUpkeepDraft = {
   notes: string | null;
 };
 
+/** Who bore (part of) the cost: a package use, a warranty, goodwill… (M9). */
+export type WorkOrderCoverageDraft = {
+  /** Item row it applies to, or null for the whole order. */
+  itemIndex: number | null;
+  kind: CoverageKindName;
+  packageItemId: string | null;
+  policyId: string | null;
+  claimId: string | null;
+  quantity: string;
+  estimatedValue: string | null;
+  notes: string | null;
+};
+
 /** Everything a draft holds. Loosely checked on save, strictly on submit. */
 export type WorkOrderPayload = {
   type: "MAINTENANCE" | "REPAIR";
@@ -84,6 +102,8 @@ export type WorkOrderPayload = {
   stock: WorkOrderStockDraft[];
   upkeep: WorkOrderUpkeepDraft[];
   attachmentIds: string[];
+  /** Added in M9; drafts saved before have none. */
+  coverage: WorkOrderCoverageDraft[];
 };
 
 export function emptyWorkOrderPayload(): WorkOrderPayload {
@@ -104,6 +124,7 @@ export function emptyWorkOrderPayload(): WorkOrderPayload {
     stock: [],
     upkeep: [],
     attachmentIds: [],
+    coverage: [],
   };
 }
 
@@ -228,6 +249,8 @@ export type WorkOrderDraftPageDto = {
     parts: WorkOrderPartOptionDto[];
     rules: WorkOrderRuleOptionDto[];
     files: WorkOrderFileOptionDto[];
+    /** Packages, warranties and claims that can bear a cost (M9). */
+    coverage: CoverageOptionsDto;
   };
 };
 

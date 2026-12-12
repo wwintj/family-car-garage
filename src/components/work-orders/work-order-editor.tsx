@@ -33,13 +33,16 @@ import {
   type MaintenanceEventKindName,
 } from "@/lib/maintenance-types";
 import { getServiceItemSourceLabel } from "@/lib/service-item-labels";
+import { CoverageFields } from "@/components/warranty/service-coverage-section";
 import {
+  WORK_ORDER_MAX_COVERAGE,
   WORK_ORDER_MAX_FILES,
   WORK_ORDER_MAX_ITEMS,
   WORK_ORDER_MAX_STOCK_LINES,
   WORK_ORDER_MAX_UPKEEP,
   WORK_ORDER_UPKEEP_KINDS,
   suggestedCashTotal,
+  type WorkOrderCoverageDraft,
   type WorkOrderDraftPageDto,
   type WorkOrderItemDraft,
   type WorkOrderPayload,
@@ -490,6 +493,17 @@ export function WorkOrderEditor({ data }: { data: WorkOrderDraftPageDto }) {
                     onClick={() =>
                       update({
                         items: payload.items.filter((_, i) => i !== index),
+                        coverage: payload.coverage.map((entry) =>
+                          entry.itemIndex === null || entry.itemIndex < index
+                            ? entry
+                            : {
+                                ...entry,
+                                itemIndex:
+                                  entry.itemIndex === index
+                                    ? null
+                                    : entry.itemIndex - 1,
+                              },
+                        ),
                       })
                     }
                     type="button"
@@ -836,6 +850,108 @@ export function WorkOrderEditor({ data }: { data: WorkOrderDraftPageDto }) {
               ))}
             </div>
           )}
+        </Section>
+
+        <Section
+          action={
+            editable ? (
+              <Button
+                disabled={payload.coverage.length >= WORK_ORDER_MAX_COVERAGE}
+                onClick={() =>
+                  update({
+                    coverage: [
+                      ...payload.coverage,
+                      {
+                        itemIndex: null,
+                        kind: "PACKAGE",
+                        packageItemId: null,
+                        policyId: null,
+                        claimId: null,
+                        quantity: "1",
+                        estimatedValue: null,
+                        notes: null,
+                      },
+                    ],
+                  })
+                }
+                type="button"
+                variant="outline"
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                添加免费项目
+              </Button>
+            ) : null
+          }
+          description="套餐抵扣、质保免费、厂家活动或商家赠送的部分。套餐次数在提交时扣减，次数不够、已过期或超出里程会整单拒绝。"
+          title="费用承担"
+        >
+          {payload.coverage.length === 0 ? (
+            <p className="text-muted-foreground text-sm">全部为实付。</p>
+          ) : null}
+          {payload.coverage.map((entry, index) => {
+            const updateCoverage = (patch: Partial<WorkOrderCoverageDraft>) =>
+              update({
+                coverage: payload.coverage.map((item, i) =>
+                  i === index ? { ...item, ...patch } : item,
+                ),
+              });
+            return (
+              <div
+                className="border-border space-y-3 rounded-lg border p-4"
+                key={index}
+              >
+                <CoverageFields
+                  idPrefix={`${id}-coverage-${index}`}
+                  items={payload.items.map((item, i) => ({
+                    key: String(i),
+                    label: `明细第 ${i + 1} 行${item.name ? `：${item.name}` : ""}`,
+                  }))}
+                  onChange={(value) =>
+                    updateCoverage({
+                      itemIndex:
+                        value.itemKey === "" ? null : Number(value.itemKey),
+                      kind: value.kind,
+                      packageItemId: nullable(value.packageItemId),
+                      policyId: nullable(value.policyId),
+                      claimId: nullable(value.claimId),
+                      quantity: value.quantity,
+                      estimatedValue: nullable(value.estimatedValue),
+                      notes: nullable(value.notes),
+                    })
+                  }
+                  options={options.coverage}
+                  value={{
+                    itemKey:
+                      entry.itemIndex === null ? "" : String(entry.itemIndex),
+                    kind: entry.kind,
+                    packageItemId: entry.packageItemId ?? "",
+                    policyId: entry.policyId ?? "",
+                    claimId: entry.claimId ?? "",
+                    quantity: entry.quantity,
+                    estimatedValue: entry.estimatedValue ?? "",
+                    notes: entry.notes ?? "",
+                  }}
+                />
+                {editable ? (
+                  <Button
+                    aria-label={`删除费用承担第 ${index + 1} 项`}
+                    onClick={() =>
+                      update({
+                        coverage: payload.coverage.filter(
+                          (_, i) => i !== index,
+                        ),
+                      })
+                    }
+                    type="button"
+                    variant="ghost"
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    删除
+                  </Button>
+                ) : null}
+              </div>
+            );
+          })}
         </Section>
 
         <Section

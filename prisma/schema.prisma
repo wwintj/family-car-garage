@@ -77,6 +77,11 @@ enum AuditAction {
   WORK_ORDER_DRAFT_CHANGED
   WORK_ORDER_SUBMITTED
   WORK_ORDER_CORRECTED
+  WARRANTY_POLICY_CHANGED
+  SERVICE_PACKAGE_CHANGED
+  WARRANTY_CLAIM_CHANGED
+  SERVICE_COVERAGE_CHANGED
+  MODIFICATION_CHANGED
 }
 
 enum VehiclePowertrain {
@@ -225,6 +230,18 @@ model User {
   createdOrderVersions                WorkOrderVersion[]            @relation("WorkOrderVersionCreator")
   createdOrderParts                   WorkOrderPart[]               @relation("WorkOrderPartCreator")
   createdOrderFiles                   WorkOrderFile[]               @relation("WorkOrderFileCreator")
+  createdWarranties                   WarrantyPolicy[]              @relation("WarrantyPolicyCreator")
+  createdWarrantyVersions             WarrantyPolicyVersion[]       @relation("WarrantyPolicyVersionCreator")
+  createdServicePacks                 ServicePackage[]              @relation("ServicePackageCreator")
+  createdPackVersions                 ServicePackageVersion[]       @relation("ServicePackageVersionCreator")
+  createdClaims                       WarrantyClaim[]               @relation("WarrantyClaimCreator")
+  createdClaimVersions                WarrantyClaimVersion[]        @relation("WarrantyClaimVersionCreator")
+  createdCoverages                    ServiceCoverage[]             @relation("ServiceCoverageCreator")
+  voidedCoverages                     ServiceCoverage[]             @relation("ServiceCoverageVoider")
+  createdModProjects                  ModificationProject[]         @relation("ModificationProjectCreator")
+  createdModVersions                  ModificationProjectVersion[]  @relation("ModificationProjectVersionCreator")
+  createdModLinks                     ModificationLink[]            @relation("ModificationLinkCreator")
+  voidedModLinks                      ModificationLink[]            @relation("ModificationLinkVoider")
 
   @@index([role])
   @@index([status])
@@ -315,6 +332,10 @@ model Vehicle {
   partPurchases  PartPurchase[]
   partOperations InventoryOperation[]
   orderDrafts    WorkOrderDraft[]
+  warranties     WarrantyPolicy[]
+  servicePacks   ServicePackage[]
+  claims         WarrantyClaim[]
+  modProjects    ModificationProject[]
   partInstalls   PartInstallation[]
   ruleDrafts     RuleDraft[]
   upkeepRules    MaintenanceRule[]
@@ -394,6 +415,9 @@ model ServiceRecord {
   orderInfo       WorkOrderVersion[]
   orderParts      WorkOrderPart[]
   orderFiles      WorkOrderFile[]
+  coverages       ServiceCoverage[]
+  claims          WarrantyClaim[]
+  modLinks        ModificationLink[]
 
   @@index([vehicleId, createdAt])
   @@index([createdByUserId, createdAt])
@@ -432,6 +456,7 @@ model ServiceItem {
   serviceRecord   ServiceRecord        @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
   createdBy       User                 @relation("ServiceItemCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   versions        ServiceItemVersion[]
+  coverages       ServiceCoverage[]
 
   @@index([serviceRecordId, createdAt])
   @@index([createdByUserId, createdAt])
@@ -496,6 +521,7 @@ model VehicleSpecificationVersion {
   createdAt       DateTime                @default(now()) @db.DateTime(3)
   specification   VehicleSpecification    @relation(fields: [specificationId], references: [id], onDelete: Restrict)
   createdBy       User                    @relation("VehicleSpecificationVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  modLinks        ModificationLink[]
 
   @@unique([specificationId, versionNumber])
   @@index([specificationId, createdAt])
@@ -704,6 +730,9 @@ model Attachment {
   documentVersions DocumentVersion[]
   purchaseVouchers PartPurchase[]
   orderFiles       WorkOrderFile[]
+  policyFiles      WarrantyPolicyVersion[]
+  packageFiles     ServicePackageVersion[]
+  modLinks         ModificationLink[]
 
   @@index([vehicleId, status, createdAt])
   @@index([status, createdAt])
@@ -870,6 +899,7 @@ model MaintenanceRule {
   events          MaintenanceEvent[]
   cbsReadings     MaintenanceCbsReading[]
   reminders       MaintenanceReminder[]
+  modLinks        ModificationLink[]
 
   @@index([vehicleId, createdAt])
 }
@@ -1311,6 +1341,7 @@ model PartInstallation {
   operation       InventoryOperation?    @relation(fields: [operationId], references: [id], onDelete: Restrict)
   createdBy       User                   @relation("PartInstallationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   voidedBy        User?                  @relation("PartInstallationVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+  modLinks        ModificationLink[]
 
   @@index([vehicleId, performedOn])
   @@index([partId, performedOn])
@@ -1425,4 +1456,303 @@ model WorkOrderFile {
 
   @@unique([serviceRecordId, attachmentId])
   @@index([attachmentId])
+}
+
+// M9: warranty, service packages, claims, free / covered work and
+// modification projects. Headers never change; every edit appends a version.
+
+enum WarrantyKind {
+  MANUFACTURER
+  POWERTRAIN
+  COMPONENT
+  EXTENDED
+  DEALER
+  OTHER
+}
+
+enum WarrantyClaimStatus {
+  REPORTED
+  APPROVED
+  PARTIALLY_APPROVED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ServiceCoverageKind {
+  PACKAGE
+  WARRANTY
+  CAMPAIGN
+  GOODWILL
+  OTHER_FREE
+}
+
+enum ModificationStatus {
+  IDEA
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  REVERTED
+  CANCELLED
+}
+
+enum ModificationImpact {
+  UNKNOWN
+  TO_VERIFY
+  NO_IMPACT
+  AFFECTED
+}
+
+enum ModificationLinkKind {
+  SERVICE_RECORD
+  INSTALLATION
+  PHOTO_BEFORE
+  PHOTO_AFTER
+  ATTACHMENT
+  MAINTENANCE_RULE
+  SPEC_CHANGE
+}
+
+/// A warranty or extended warranty of a vehicle. Never changes or deleted.
+model WarrantyPolicy {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                  @db.VarChar(30)
+  createdByUserId String                  @db.VarChar(30)
+  createdAt       DateTime                @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                 @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User                    @relation("WarrantyPolicyCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        WarrantyPolicyVersion[]
+  claims          WarrantyClaim[]
+  coverages       ServiceCoverage[]
+
+  @@index([vehicleId, createdAt])
+}
+
+/// Full snapshot of a warranty. Immutable; the latest one counts.
+model WarrantyPolicyVersion {
+  id               String                  @id @default(cuid()) @db.VarChar(30)
+  policyId         String                  @db.VarChar(30)
+  versionNumber    Int
+  kind             WarrantyKind
+  title            String                  @db.VarChar(120)
+  provider         String?                 @db.VarChar(120)
+  contractNumber   String?                 @db.VarChar(60)
+  startsOn         DateTime?               @db.Date
+  endsOn           DateTime?               @db.Date
+  startOdometerKm  Decimal?                @db.Decimal(10, 1)
+  endOdometerKm    Decimal?                @db.Decimal(10, 1)
+  coverage         String?                 @db.Text
+  exclusions       String?                 @db.Text
+  confirmation     VehicleSpecConfirmation
+  confirmationNote String?                 @db.VarChar(300)
+  attachmentId     String?                 @db.VarChar(30)
+  notes            String?                 @db.Text
+  isVoided         Boolean                 @default(false)
+  reason           String?                 @db.VarChar(500)
+  createdByUserId  String                  @db.VarChar(30)
+  createdAt        DateTime                @default(now()) @db.DateTime(3)
+  policy           WarrantyPolicy          @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  attachment       Attachment?             @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  createdBy        User                    @relation("WarrantyPolicyVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([policyId, versionNumber])
+  @@index([attachmentId])
+}
+
+/// A prepaid service package. Never changes or deleted.
+model ServicePackage {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                  @db.VarChar(30)
+  createdByUserId String                  @db.VarChar(30)
+  createdAt       DateTime                @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                 @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User                    @relation("ServicePackageCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        ServicePackageVersion[]
+  items           ServicePackageItem[]
+
+  @@index([vehicleId, createdAt])
+}
+
+/// Full snapshot of a service package. Immutable; the latest one counts.
+model ServicePackageVersion {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  packageId       String                  @db.VarChar(30)
+  versionNumber   Int
+  name            String                  @db.VarChar(120)
+  provider        String?                 @db.VarChar(120)
+  purchasedOn     DateTime?               @db.Date
+  pricePaid       Decimal?                @db.Decimal(12, 2)
+  validFrom       DateTime?               @db.Date
+  validUntil      DateTime?               @db.Date
+  mileageLimitKm  Decimal?                @db.Decimal(10, 1)
+  confirmation    VehicleSpecConfirmation
+  attachmentId    String?                 @db.VarChar(30)
+  notes           String?                 @db.Text
+  isVoided        Boolean                 @default(false)
+  reason          String?                 @db.VarChar(500)
+  createdByUserId String                  @db.VarChar(30)
+  createdAt       DateTime                @default(now()) @db.DateTime(3)
+  package         ServicePackage          @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  attachment      Attachment?             @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  createdBy       User                    @relation("ServicePackageVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([packageId, versionNumber])
+  @@index([attachmentId])
+}
+
+/// One entitlement of a package, e.g. 4 oil services. Immutable.
+model ServicePackageItem {
+  id        String            @id @default(cuid()) @db.VarChar(30)
+  packageId String            @db.VarChar(30)
+  name      String            @db.VarChar(80)
+  quantity  Int
+  createdAt DateTime          @default(now()) @db.DateTime(3)
+  package   ServicePackage    @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  coverages ServiceCoverage[]
+
+  @@unique([packageId, name])
+}
+
+/// A warranty claim. Never changes or deleted; status is versioned.
+model WarrantyClaim {
+  id              String                 @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                 @db.VarChar(30)
+  policyId        String?                @db.VarChar(30)
+  serviceRecordId String?                @db.VarChar(30)
+  createdByUserId String                 @db.VarChar(30)
+  createdAt       DateTime               @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  policy          WarrantyPolicy?        @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  serviceRecord   ServiceRecord?         @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  createdBy       User                   @relation("WarrantyClaimCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        WarrantyClaimVersion[]
+  coverages       ServiceCoverage[]
+
+  @@index([vehicleId, createdAt])
+  @@index([policyId])
+  @@index([serviceRecordId])
+}
+
+/// Status snapshot of a claim. Immutable.
+model WarrantyClaimVersion {
+  id              String              @id @default(cuid()) @db.VarChar(30)
+  claimId         String              @db.VarChar(30)
+  versionNumber   Int
+  reportedOn      DateTime            @db.Date
+  issue           String              @db.VarChar(500)
+  status          WarrantyClaimStatus
+  approvedAmount  Decimal?            @db.Decimal(12, 2)
+  ownerPaid       Decimal?            @db.Decimal(12, 2)
+  notes           String?             @db.Text
+  createdByUserId String              @db.VarChar(30)
+  createdAt       DateTime            @default(now()) @db.DateTime(3)
+  claim           WarrantyClaim       @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  createdBy       User                @relation("WarrantyClaimVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([claimId, versionNumber])
+}
+
+/// Who bore the cost of (part of) a service record: a package, a warranty,
+/// a campaign or goodwill. Only a one-time void may change.
+model ServiceCoverage {
+  id              String              @id @default(cuid()) @db.VarChar(30)
+  serviceRecordId String              @db.VarChar(30)
+  serviceItemId   String?             @db.VarChar(30)
+  kind            ServiceCoverageKind
+  packageItemId   String?             @db.VarChar(30)
+  policyId        String?             @db.VarChar(30)
+  claimId         String?             @db.VarChar(30)
+  quantity        Int                 @default(1)
+  estimatedValue  Decimal?            @db.Decimal(12, 2)
+  notes           String?             @db.VarChar(300)
+  createdByUserId String              @db.VarChar(30)
+  createdAt       DateTime            @default(now()) @db.DateTime(3)
+  voidedAt        DateTime?           @db.DateTime(3)
+  voidedByUserId  String?             @db.VarChar(30)
+  voidReason      String?             @db.VarChar(500)
+  serviceRecord   ServiceRecord       @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  serviceItem     ServiceItem?        @relation(fields: [serviceItemId], references: [id], onDelete: Restrict)
+  packageItem     ServicePackageItem? @relation(fields: [packageItemId], references: [id], onDelete: Restrict)
+  policy          WarrantyPolicy?     @relation(fields: [policyId], references: [id], onDelete: Restrict)
+  claim           WarrantyClaim?      @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  createdBy       User                @relation("ServiceCoverageCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  voidedBy        User?               @relation("ServiceCoverageVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([serviceRecordId, createdAt])
+  @@index([serviceItemId])
+  @@index([packageItemId])
+  @@index([policyId])
+  @@index([claimId])
+}
+
+/// A modification project of a vehicle. Never changes or deleted.
+model ModificationProject {
+  id              String                       @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                       @db.VarChar(30)
+  createdByUserId String                       @db.VarChar(30)
+  createdAt       DateTime                     @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                      @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User                         @relation("ModificationProjectCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        ModificationProjectVersion[]
+  links           ModificationLink[]
+
+  @@index([vehicleId, createdAt])
+}
+
+/// Full snapshot of a modification plan. Immutable; the latest one counts.
+model ModificationProjectVersion {
+  id              String              @id @default(cuid()) @db.VarChar(30)
+  projectId       String              @db.VarChar(30)
+  versionNumber   Int
+  title           String              @db.VarChar(120)
+  goal            String?             @db.Text
+  status          ModificationStatus
+  budget          Decimal?            @db.Decimal(12, 2)
+  candidates      Json
+  compliance      ModificationImpact  @default(UNKNOWN)
+  complianceNote  String?             @db.VarChar(500)
+  warrantyImpact  ModificationImpact  @default(UNKNOWN)
+  warrantyNote    String?             @db.VarChar(500)
+  notes           String?             @db.Text
+  reason          String?             @db.VarChar(500)
+  createdByUserId String              @db.VarChar(30)
+  createdAt       DateTime            @default(now()) @db.DateTime(3)
+  project         ModificationProject @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  createdBy       User                @relation("ModificationProjectVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([projectId, versionNumber])
+}
+
+/// What a modification touched: a service record, an installation, photos,
+/// a maintenance rule or a current-configuration version. Only a one-time
+/// void may change.
+model ModificationLink {
+  id              String                       @id @default(cuid()) @db.VarChar(30)
+  projectId       String                       @db.VarChar(30)
+  kind            ModificationLinkKind
+  serviceRecordId String?                      @db.VarChar(30)
+  installationId  String?                      @db.VarChar(30)
+  attachmentId    String?                      @db.VarChar(30)
+  ruleId          String?                      @db.VarChar(30)
+  specVersionId   String?                      @db.VarChar(30)
+  note            String?                      @db.VarChar(300)
+  createdByUserId String                       @db.VarChar(30)
+  createdAt       DateTime                     @default(now()) @db.DateTime(3)
+  voidedAt        DateTime?                    @db.DateTime(3)
+  voidedByUserId  String?                      @db.VarChar(30)
+  voidReason      String?                      @db.VarChar(500)
+  project         ModificationProject          @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  serviceRecord   ServiceRecord?               @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  installation    PartInstallation?            @relation(fields: [installationId], references: [id], onDelete: Restrict)
+  attachment      Attachment?                  @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  rule            MaintenanceRule?             @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  specVersion     VehicleSpecificationVersion? @relation(fields: [specVersionId], references: [id], onDelete: Restrict)
+  createdBy       User                         @relation("ModificationLinkCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  voidedBy        User?                        @relation("ModificationLinkVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([projectId, createdAt])
+  @@index([serviceRecordId])
+  @@index([installationId])
+  @@index([attachmentId])
+  @@index([ruleId])
+  @@index([specVersionId])
 }
