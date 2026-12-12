@@ -10,24 +10,24 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                              |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                            |
 | 分支 / 基线 | `m7-parts-inventory`，基于 `main` @ `fce5125`（M6 已本地合并入 main；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M7 已完成，待用户验收并同意本地提交（不推送）；M8 等用户批准**                                    |
-| 未提交变更  | M7 全部改动（见 `docs/m7-report.md` 第 2 节）                                                       |
+| 当前里程碑  | **M7 已完成并本地提交 `8e1bfe0`（分支 `m7-parts-inventory`，未推送）；M8 等用户批准**               |
+| 未提交变更  | 无                                                                                                  |
 
 ## 里程碑进度
 
-| 阶段   | 状态                                                  | 说明                                                                 |
-| ------ | ----------------------------------------------------- | -------------------------------------------------------------------- |
-| M0     | 已完成，已本地提交 `72e8833`                          | 报告：`docs/m0-baseline-report.md`                                   |
-| M1     | 已完成，已本地提交 `ff79270` 并合并入 main            | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`              |
-| M2     | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`         |
-| M3     | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`              |
-| M4     | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`       |
-| M5     | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`     |
-| M6     | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`       |
-| M7     | 已完成，未提交（分支 `m7-parts-inventory`）           | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md` |
-| M8–M14 | 未开始                                                | 不可越级                                                             |
+| 阶段   | 状态                                                      | 说明                                                                 |
+| ------ | --------------------------------------------------------- | -------------------------------------------------------------------- |
+| M0     | 已完成，已本地提交 `72e8833`                              | 报告：`docs/m0-baseline-report.md`                                   |
+| M1     | 已完成，已本地提交 `ff79270` 并合并入 main                | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`              |
+| M2     | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main     | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`         |
+| M3     | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main     | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`              |
+| M4     | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main     | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`       |
+| M5     | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main     | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`     |
+| M6     | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main     | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`       |
+| M7     | 已完成，已本地提交 `8e1bfe0`（分支 `m7-parts-inventory`） | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md` |
+| M8–M14 | 未开始                                                    | 不可越级                                                             |
 
-## M7 已完成（2026-12-12，未提交）
+## M7 已完成（2026-12-12，已本地提交 `8e1bfe0`）
 
 - 零件目录（类别、品质、OEM / 制造商编号、库存单位、低库存阈值、归档）、按车辆追加的适配记录（“已确认”需依据）。
 - 采购多行录入：渠道、链接（仅 http/https，只保存不访问）、口令、凭证（车辆附件）；购买单位 × 换算系数 = 库存数量（超过 3 位小数拒绝）；运费按金额最大余数分摊，到岸单位成本 4 位小数。每行一个批次 + RECEIVE 流水。
@@ -138,6 +138,6 @@
 
 ## 下一步
 
-1. 等用户验收 M7（含 I1 决定）并同意后，在 `m7-parts-inventory` 本地提交（不推送）；开始 M8 前先把它本地合并回 main，再开新分支。
+1. M7 已按用户同意本地提交 `8e1bfe0`（未推送）；开始 M8 前先把 `m7-parts-inventory` 本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M8。
 3. 真实厂商 AI 实测、真实手册解析实测，需要用户另行授权和独立测试配置。
