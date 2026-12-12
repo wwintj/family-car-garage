@@ -1,7 +1,9 @@
 import { DashboardNotice } from "@/components/dashboard/dashboard-notice";
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
+import { MaintenanceTodo } from "@/components/reminders/maintenance-todo";
 import { normalizeDashboardRange } from "@/lib/dashboard-range";
 import { getDashboardOverview } from "@/server/dashboard/dashboard-overview";
+import { getMaintenanceTodo } from "@/server/reminders/reminder-queries";
 
 import { requireDashboardUser } from "./_lib/dashboard-auth";
 
@@ -26,10 +28,17 @@ export default async function DashboardPage({
     range,
   );
 
+  // A maintenance problem never breaks the overview.
+  const todo = await getMaintenanceTodo(user).catch(() => null);
+
   return (
     <>
       <DashboardNotice notice={notice} />
-      <DashboardOverview overview={overview} role={user.role} />
+      <DashboardOverview
+        maintenanceTodo={todo ? <MaintenanceTodo todo={todo} /> : null}
+        overview={overview}
+        role={user.role}
+      />
     </>
   );
 }

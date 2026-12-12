@@ -65,6 +65,7 @@ enum AuditAction {
   MAINTENANCE_EVENT_CORRECTED
   MAINTENANCE_CBS_RECORDED
   MAINTENANCE_EVENTS_IMPORTED
+  REMINDER_JOB_TRIGGERED
 }
 
 enum VehiclePowertrain {
@@ -195,6 +196,8 @@ model User {
   createdMaintenanceEvents            MaintenanceEvent[]            @relation("MaintenanceEventCreator")
   createdMaintenanceEventVersions     MaintenanceEventVersion[]     @relation("MaintenanceEventVersionCreator")
   createdMaintenanceCbsReadings       MaintenanceCbsReading[]       @relation("MaintenanceCbsReadingCreator")
+  notifications                       Notification[]
+  triggeredJobRuns                    JobRun[]                      @relation("JobRunTrigger")
 
   @@index([role])
   @@index([status])
@@ -284,6 +287,7 @@ model Vehicle {
   ruleDrafts     RuleDraft[]
   upkeepRules    MaintenanceRule[]
   upkeepEvents   MaintenanceEvent[]
+  upkeepAlerts   MaintenanceReminder[]
 
   @@index([status])
   @@index([brand, model])
@@ -827,6 +831,7 @@ model MaintenanceRule {
   versions        MaintenanceRuleVersion[]
   events          MaintenanceEvent[]
   cbsReadings     MaintenanceCbsReading[]
+  reminders       MaintenanceReminder[]
 
   @@index([vehicleId, createdAt])
 }
@@ -847,6 +852,8 @@ model MaintenanceRuleVersion {
   notes               String?                 @db.VarChar(1000)
   isActive            Boolean                 @default(true)
   changeReason        String?                 @db.VarChar(500)
+  reminderDays        String                  @default("90,30,7,0") @db.VarChar(40)
+  reminderKm          String                  @default("1000,0") @db.VarChar(60)
   createdByUserId     String                  @db.VarChar(30)
   createdAt           DateTime                @default(now()) @db.DateTime(3)
   rule                MaintenanceRule         @relation(fields: [ruleId], references: [id], onDelete: Restrict)
@@ -908,4 +915,95 @@ model MaintenanceCbsReading {
   createdBy       User            @relation("MaintenanceCbsReadingCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
 
   @@index([ruleId, observedOn])
+}
+
+enum ReminderDirection {
+  DATE
+  MILEAGE
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  CANCELLED
+  SKIPPED
+}
+
+enum JobRunTriggerKind {
+  SCHEDULED
+  MANUAL
+}
+
+enum JobRunStatus {
+  RUNNING
+  SUCCEEDED
+  PARTIAL
+  FAILED
+}
+
+/// One reminder threshold for one due value of one rule. Never deleted;
+/// identity fields never change (DB triggers).
+model MaintenanceReminder {
+  id            String            @id @default(cuid()) @db.VarChar(30)
+  vehicleId     String            @db.VarChar(30)
+  ruleId        String            @db.VarChar(30)
+  direction     ReminderDirection
+  dueDate       DateTime?         @db.Date
+  dueKm         Decimal?          @db.Decimal(10, 1)
+  offsetValue   Int
+  scheduledOn   DateTime?         @db.Date
+  dedupeKey     String            @unique @db.VarChar(191)
+  status        ReminderStatus    @default(PENDING)
+  sentAt        DateTime?         @db.DateTime(3)
+  cancelledAt   DateTime?         @db.DateTime(3)
+  cancelReason  String?           @db.VarChar(40)
+  createdAt     DateTime          @default(now()) @db.DateTime(3)
+  updatedAt     DateTime          @updatedAt @db.DateTime(3)
+  vehicle       Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  rule          MaintenanceRule   @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@index([vehicleId, status])
+  @@index([ruleId, direction])
+}
+
+/// In-app notification. Only readAt may change, once (DB triggers).
+model Notification {
+  id         String              @id @default(cuid()) @db.VarChar(30)
+  userId     String              @db.VarChar(30)
+  reminderId String              @db.VarChar(30)
+  title      String              @db.VarChar(200)
+  body       String              @db.VarChar(500)
+  createdAt  DateTime            @default(now()) @db.DateTime(3)
+  readAt     DateTime?           @db.DateTime(3)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  reminder   MaintenanceReminder @relation(fields: [reminderId], references: [id], onDelete: Restrict)
+
+  @@unique([reminderId, userId])
+  @@index([userId, readAt, createdAt])
+}
+
+/// Single-runner lease for a background job.
+model JobLease {
+  name       String    @id @db.VarChar(64)
+  holder     String?   @db.VarChar(64)
+  leaseUntil DateTime? @db.DateTime(3)
+  updatedAt  DateTime  @updatedAt @db.DateTime(3)
+}
+
+/// One run of a background job. Never deleted (DB trigger).
+model JobRun {
+  id                String            @id @default(cuid()) @db.VarChar(30)
+  jobName           String            @db.VarChar(64)
+  trigger           JobRunTriggerKind
+  triggeredByUserId String?           @db.VarChar(30)
+  status            JobRunStatus      @default(RUNNING)
+  startedAt         DateTime          @default(now()) @db.DateTime(3)
+  finishedAt        DateTime?         @db.DateTime(3)
+  vehicleCount      Int               @default(0)
+  failedVehicles    Int               @default(0)
+  counts            Json?
+  triggeredBy       User?             @relation("JobRunTrigger", fields: [triggeredByUserId], references: [id], onDelete: Restrict)
+
+  @@index([jobName, startedAt])
 }

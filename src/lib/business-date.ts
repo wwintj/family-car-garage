@@ -91,6 +91,16 @@ export function addMonths(value: BusinessDate, months: number): BusinessDate {
   });
 }
 
+/** The business date `days` days later (earlier when negative). */
+export function addDays(value: BusinessDate, days: number): BusinessDate {
+  if (!Number.isInteger(days)) throw new RangeError("Days must be whole");
+  const parts = toParts(value);
+  const shifted = new Date(
+    Date.UTC(parts.year, parts.month - 1, parts.day) + days * MS_PER_DAY,
+  );
+  return shifted.toISOString().slice(0, 10);
+}
+
 /** Whole days from `from` to `to` (negative when `to` is earlier). */
 export function daysBetween(from: BusinessDate, to: BusinessDate): number {
   const a = toParts(from);

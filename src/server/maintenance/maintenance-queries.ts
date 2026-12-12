@@ -10,8 +10,6 @@ import {
   comparePlans,
   computeMaintenancePlan,
   detectRuleConflicts,
-  type PlanEventInput,
-  type PlanOdometerInput,
 } from "@/lib/maintenance-plan";
 import type {
   MaintenanceEventVersionDto,
@@ -19,20 +17,19 @@ import type {
   MaintenanceRuleDto,
   MaintenanceRuleVersionDto,
 } from "@/lib/maintenance-types";
-import { buildOdometerTimeline } from "@/lib/odometer-timeline";
 import { getPrismaClient } from "@/server/db/prisma";
-import {
-  loadVehicleReadings,
-  toOdometerInputs,
-} from "@/server/vehicle-observations/vehicle-observation-readings";
 
 import {
   isMaintenanceAdmin,
   type MaintenanceViewer,
 } from "./maintenance-actor";
-
-const MAX_RULES = 300;
-const MAX_EVENTS = 3000;
+import {
+  loadOdometer,
+  MAX_EVENTS,
+  MAX_RULES,
+  toPlanCbs,
+  toPlanEvents,
+} from "./maintenance-plans";
 
 const ruleVersionSelect = {
   id: true,
@@ -49,6 +46,8 @@ const ruleVersionSelect = {
   notes: true,
   isActive: true,
   changeReason: true,
+  reminderDays: true,
+  reminderKm: true,
   createdAt: true,
   createdBy: { select: { displayName: true } },
 } satisfies Prisma.MaintenanceRuleVersionSelect;
@@ -90,6 +89,8 @@ function toRuleVersionDto(row: RuleVersionRow): MaintenanceRuleVersionDto {
     notes: row.notes,
     isActive: row.isActive,
     changeReason: row.changeReason,
+    reminderDays: row.reminderDays,
+    reminderKm: row.reminderKm,
     createdAt: row.createdAt.toISOString(),
     createdByName: row.createdBy.displayName,
   };
@@ -111,28 +112,6 @@ function toEventVersionDto(row: EventVersionRow): MaintenanceEventVersionDto {
     correctionReason: row.correctionReason,
     createdAt: row.createdAt.toISOString(),
     createdByName: row.createdBy.displayName,
-  };
-}
-
-async function loadOdometer(vehicleId: string): Promise<{
-  input: PlanOdometerInput;
-  current: MaintenancePageDto["currentOdometer"];
-}> {
-  const readings = await loadVehicleReadings(getPrismaClient(), vehicleId);
-  const timeline = buildOdometerTimeline(toOdometerInputs(readings));
-  const current = timeline.current;
-
-  return {
-    input: {
-      currentKm: current?.odometerKm ?? null,
-      hasConflict: current?.status === "CONFLICT",
-      resetDates: timeline.entries
-        .filter((entry) => entry.startsSegment)
-        .map((entry) => businessDateOf(entry.observedAt)),
-    },
-    current: current
-      ? { km: current.odometerKm, observedAt: current.observedAt }
-      : null,
   };
 }
 
@@ -229,7 +208,7 @@ export async function getMaintenancePage(
         orderBy: [{ observedOn: "desc" }, { createdAt: "desc" }],
         take: MAX_EVENTS,
       }),
-      loadOdometer(vehicleId),
+      loadOdometer(prisma, vehicleId),
       admin
         ? prisma.ruleDraft.findMany({
             where: { vehicleId, status: "CONFIRMED", maintenanceRule: null },
@@ -277,41 +256,13 @@ export async function getMaintenancePage(
     const ruleEvents = events.filter(
       (event) => event.ruleId === rule.id && event.versions[0],
     );
-    const planEvents: PlanEventInput[] = ruleEvents
-      .filter((event) => !event.versions[0]!.isVoided)
-      .map((event) => {
-        const version = event.versions[0]!;
-        return {
-          id: event.id,
-          kind: version.kind,
-          performedOn:
-            version.performedOn === null
-              ? null
-              : dateColumnToBusinessDate(version.performedOn),
-          datePrecision: version.datePrecision,
-          odometerKm:
-            version.odometerKm === null ? null : version.odometerKm.toString(),
-          createdAt: event.createdAt.toISOString(),
-        };
-      });
     const ruleReadings = readings.filter(
       (reading) => reading.ruleId === rule.id,
     );
     const plan = computeMaintenancePlan({
       rule: current,
-      events: planEvents,
-      cbsReadings: ruleReadings.map((reading) => ({
-        id: reading.id,
-        observedOn: dateColumnToBusinessDate(reading.observedOn),
-        dueOn:
-          reading.dueOn === null
-            ? null
-            : dateColumnToBusinessDate(reading.dueOn),
-        remainingKm: reading.remainingKm,
-        odometerKm:
-          reading.odometerKm === null ? null : reading.odometerKm.toString(),
-        createdAt: reading.createdAt.toISOString(),
-      })),
+      events: toPlanEvents(ruleEvents),
+      cbsReadings: toPlanCbs(ruleReadings),
       odometer: odometer.input,
       today,
     });

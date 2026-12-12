@@ -110,6 +110,21 @@ export const PLAN_STATUS_LABELS: Record<PlanStatus, string> = {
   INACTIVE: "已停用",
 };
 
+/** Badge tone of each plan status (shared by client and server components). */
+export const PLAN_STATUS_TONE: Record<
+  PlanStatus,
+  "danger" | "primary" | "success" | "neutral"
+> = {
+  OVERDUE: "danger",
+  DUE_SOON: "primary",
+  OK: "success",
+  NEEDS_BASELINE: "neutral",
+  INDETERMINATE: "neutral",
+  AWAITING_CBS: "neutral",
+  CONDITION: "neutral",
+  INACTIVE: "neutral",
+};
+
 export type DirectionStatus = "OVERDUE" | "DUE_SOON" | "OK";
 
 export type MileageUnavailableReason =
@@ -140,6 +155,8 @@ export type MaintenanceRuleVersionDto = {
   notes: string | null;
   isActive: boolean;
   changeReason: string | null;
+  reminderDays: string;
+  reminderKm: string;
   createdAt: string;
   createdByName: string;
 };

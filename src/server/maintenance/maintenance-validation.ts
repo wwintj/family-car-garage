@@ -9,6 +9,14 @@ import {
   MAINTENANCE_RULE_KINDS,
   MAX_IMPORT_CHARS,
 } from "@/lib/maintenance-types";
+import {
+  DEFAULT_REMINDER_DAYS,
+  DEFAULT_REMINDER_KM,
+  MAX_REMINDER_DAYS,
+  MAX_REMINDER_KM,
+  formatOffsets,
+  parseOffsets,
+} from "@/lib/maintenance-reminders";
 
 export const maintenanceIdSchema = z
   .string()
@@ -60,6 +68,22 @@ export const odometerSchema = z
   .optional()
   .transform((value) => value || null);
 
+/** "90, 30,7,0" → "90,30,7,0"; empty means no reminders that way. */
+function reminderOffsets(max: number, fallback: string) {
+  return z
+    .string()
+    .max(100, "提醒档位过长")
+    .optional()
+    .transform((value, context) => {
+      const parsed = parseOffsets(value ?? fallback, max);
+      if (!parsed.ok) {
+        context.addIssue({ code: "custom", message: parsed.message });
+        return z.NEVER;
+      }
+      return formatOffsets(parsed.offsets);
+    });
+}
+
 export const ruleFieldsSchema = z
   .object({
     itemName: requiredText(100, "项目名称"),
@@ -72,6 +96,8 @@ export const ruleFieldsSchema = z
     intervalMonths: optionalInterval(600, "时间周期"),
     condition: optionalText(500),
     notes: optionalText(1000),
+    reminderDays: reminderOffsets(MAX_REMINDER_DAYS, DEFAULT_REMINDER_DAYS),
+    reminderKm: reminderOffsets(MAX_REMINDER_KM, DEFAULT_REMINDER_KM),
   })
   .superRefine((rule, context) => {
     const hasRegular = rule.intervalKm !== null || rule.intervalMonths !== null;

@@ -4,6 +4,7 @@ import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import type { QuickAddVehicle } from "@/lib/quick-add";
 import { parseThemePreference, THEME_COOKIE_NAME } from "@/lib/theme";
 import { isAiAssistantVisible } from "@/server/ai/ai-queries";
+import { getUnreadNotificationCount } from "@/server/reminders/reminder-queries";
 import { listVehiclesForUser } from "@/server/vehicles/vehicle-queries";
 
 import { requireDashboardUser } from "./_lib/dashboard-auth";
@@ -37,6 +38,9 @@ export default async function DashboardLayout({
   const aiAssistantVisible =
     user.role === "SUPER_ADMIN" || (await isAiAssistantVisible(user));
 
+  // Same rule: a notification problem never breaks the dashboard.
+  const unreadCount = await getUnreadNotificationCount(user).catch(() => 0);
+
   return (
     <DashboardShell
       aiAssistantVisible={aiAssistantVisible}
@@ -44,6 +48,7 @@ export default async function DashboardLayout({
       quickAddVehicles={quickAddVehicles}
       role={user.role}
       themePreference={themePreference}
+      unreadCount={unreadCount}
     >
       {children}
     </DashboardShell>

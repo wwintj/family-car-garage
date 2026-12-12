@@ -249,9 +249,12 @@ function RecentRecords({ overview }: { overview: DashboardOverviewDto }) {
 }
 
 export function DashboardOverview({
+  maintenanceTodo,
   overview,
   role,
 }: {
+  /** Maintenance to-do list (M6), rendered right under the header. */
+  maintenanceTodo?: React.ReactNode;
   overview: DashboardOverviewDto;
   role: UserRole;
 }) {
@@ -293,6 +296,8 @@ export function DashboardOverview({
           })}
         </nav>
       </header>
+
+      {maintenanceTodo}
 
       <p className="text-muted-foreground mt-6 text-sm">
         当前统计范围：{overview.periodLabel}

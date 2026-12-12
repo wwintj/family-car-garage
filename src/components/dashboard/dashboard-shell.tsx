@@ -2,8 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Bell,
   Bot,
   BookOpen,
+  CalendarDays,
   CarFront,
   CircleGauge,
   Cpu,
@@ -35,6 +37,7 @@ type DashboardShellProps = {
   quickAddVehicles: QuickAddVehicle[];
   role: UserRole;
   themePreference: ThemePreference;
+  unreadCount: number;
 };
 
 const NAVIGATION = [
@@ -48,6 +51,19 @@ const NAVIGATION = [
     href: "/dashboard/vehicles",
     label: "车辆管理",
     icon: CarFront,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+  },
+  {
+    href: "/dashboard/notifications",
+    label: "通知",
+    icon: Bell,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+    showsUnread: true,
+  },
+  {
+    href: "/dashboard/calendar",
+    label: "养护日历",
+    icon: CalendarDays,
     roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
   },
   {
@@ -129,10 +145,12 @@ function DashboardNavigation({
   aiAssistantVisible,
   onNavigate,
   role,
+  unreadCount,
 }: {
   aiAssistantVisible: boolean;
   onNavigate?: () => void;
   role: UserRole;
+  unreadCount: number;
 }) {
   const pathname = usePathname();
   const visibleNavigation = NAVIGATION.filter(
@@ -164,7 +182,15 @@ function DashboardNavigation({
             onClick={onNavigate}
           >
             <Icon aria-hidden="true" className="size-5 shrink-0" />
-            {item.label}
+            <span className="min-w-0 flex-1 truncate">{item.label}</span>
+            {"showsUnread" in item && unreadCount > 0 ? (
+              <span
+                aria-label={`未读 ${unreadCount} 条`}
+                className="bg-primary text-primary-foreground rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums"
+              >
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            ) : null}
           </Link>
         );
       })}
@@ -195,6 +221,7 @@ export function DashboardShell({
   quickAddVehicles,
   role,
   themePreference,
+  unreadCount,
 }: DashboardShellProps) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
@@ -286,6 +313,7 @@ export function DashboardShell({
         <div className="flex-1 px-4 py-6">
           <DashboardNavigation
             aiAssistantVisible={aiAssistantVisible}
+            unreadCount={unreadCount}
             role={role}
           />
         </div>
@@ -350,6 +378,7 @@ export function DashboardShell({
             <div className="flex-1 overflow-y-auto px-4 py-6">
               <DashboardNavigation
                 aiAssistantVisible={aiAssistantVisible}
+                unreadCount={unreadCount}
                 onNavigate={() => setIsDrawerOpen(false)}
                 role={role}
               />

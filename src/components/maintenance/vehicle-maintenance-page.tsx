@@ -17,6 +17,7 @@ import {
   MAINTENANCE_RULE_KIND_LABELS,
   MILEAGE_UNAVAILABLE_LABELS,
   PLAN_STATUS_LABELS,
+  PLAN_STATUS_TONE as STATUS_TONE,
   type MaintenanceEventDto,
   type MaintenancePageDto,
   type MaintenancePlanDto,
@@ -67,6 +68,24 @@ function describeIntervals(rule: MaintenanceRuleVersionDto): string {
     : MAINTENANCE_RULE_KIND_LABELS[rule.kind];
 }
 
+function describeReminders(rule: MaintenanceRuleVersionDto): string {
+  const days = rule.reminderDays
+    ? rule.reminderDays
+        .split(",")
+        .map((day) => (day === "0" ? "当天" : `${day} 天`))
+        .join(" / ")
+    : null;
+  const km = rule.reminderKm
+    ? rule.reminderKm
+        .split(",")
+        .map((value) => (value === "0" ? "到达里程" : `剩 ${formatKm(value)}`))
+        .join(" / ")
+    : null;
+  return (
+    [days ? `提前 ${days}` : null, km].filter(Boolean).join("；") || "不提醒"
+  );
+}
+
 function describeDate(value: string | null, precision: string): string {
   if (value === null) return "日期未知";
   if (precision === "MONTH") return value.slice(0, 7);
@@ -74,21 +93,7 @@ function describeDate(value: string | null, precision: string): string {
   return value;
 }
 
-const STATUS_TONE: Record<
-  MaintenancePlanDto["status"],
-  "danger" | "primary" | "success" | "neutral"
-> = {
-  OVERDUE: "danger",
-  DUE_SOON: "primary",
-  OK: "success",
-  NEEDS_BASELINE: "neutral",
-  INDETERMINATE: "neutral",
-  AWAITING_CBS: "neutral",
-  CONDITION: "neutral",
-  INACTIVE: "neutral",
-};
-
-function PlanSummary({ plan }: { plan: MaintenancePlanDto }) {
+export function PlanSummary({ plan }: { plan: MaintenancePlanDto }) {
   const lines: string[] = [];
 
   if (plan.status === "NEEDS_BASELINE") {
@@ -193,6 +198,11 @@ function RuleCard({
           {current.condition ? (
             <p className="text-muted-foreground mt-1 text-xs">
               条件：{current.condition}
+            </p>
+          ) : null}
+          {current.kind !== "CONDITION" ? (
+            <p className="text-muted-foreground mt-1 text-xs">
+              提醒：{describeReminders(current)}
             </p>
           ) : null}
           {baseline ? (

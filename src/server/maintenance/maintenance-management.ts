@@ -35,6 +35,8 @@ const RULE_FIELD_NAMES = [
   "intervalMonths",
   "condition",
   "notes",
+  "reminderDays",
+  "reminderKm",
 ] as const satisfies readonly (keyof RuleFields)[];
 
 async function latestRuleVersion(transaction: Tx, ruleId: string) {

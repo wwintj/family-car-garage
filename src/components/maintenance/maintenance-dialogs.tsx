@@ -19,6 +19,10 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { sendJsonRequest } from "@/components/forms/form-controls";
 import {
+  DEFAULT_REMINDER_DAYS,
+  DEFAULT_REMINDER_KM,
+} from "@/lib/maintenance-reminders";
+import {
   MAINTENANCE_ACTION_LABELS,
   MAINTENANCE_ACTIONS,
   MAINTENANCE_DATE_PRECISION_LABELS,
@@ -103,6 +107,8 @@ export function RuleDialog({
       (current?.intervalMonths ?? draft?.intervalMonths)?.toString() ?? "",
     condition: current?.condition ?? draft?.condition ?? "",
     notes: current?.notes ?? draft?.notes ?? "",
+    reminderDays: current?.reminderDays ?? DEFAULT_REMINDER_DAYS,
+    reminderKm: current?.reminderKm ?? DEFAULT_REMINDER_KM,
     isActive: current?.isActive ?? true,
     changeReason: "",
   } as {
@@ -116,6 +122,8 @@ export function RuleDialog({
     intervalMonths: string;
     condition: string;
     notes: string;
+    reminderDays: string;
+    reminderKm: string;
     isActive: boolean;
     changeReason: string;
   });
@@ -145,6 +153,8 @@ export function RuleDialog({
         : null,
       condition: form.condition || null,
       notes: form.notes || null,
+      reminderDays: form.reminderDays,
+      reminderKm: form.reminderKm,
     };
     const close = () => onOpenChange(false);
 
@@ -312,6 +322,26 @@ export function RuleDialog({
             value={form.notes}
           />
         </Field>
+        {form.kind !== "CONDITION" ? (
+          <div className="grid grid-cols-2 gap-4">
+            <TextField
+              hint="到期前几天提醒，逗号分隔；0 为当天；留空不提醒"
+              id={`${id}-rdays`}
+              label="提前提醒（天）"
+              maxLength={100}
+              onChange={(value) => update("reminderDays", value)}
+              value={form.reminderDays}
+            />
+            <TextField
+              hint="剩余多少公里时提醒；0 为到达里程"
+              id={`${id}-rkm`}
+              label="提前提醒（公里）"
+              maxLength={100}
+              onChange={(value) => update("reminderKm", value)}
+              value={form.reminderKm}
+            />
+          </div>
+        ) : null}
         {rule ? (
           <>
             <CheckboxField

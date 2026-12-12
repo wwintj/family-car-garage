@@ -16,6 +16,7 @@
     "prisma:generate": "prisma generate",
     "admin:bootstrap": "NODE_OPTIONS=--conditions=react-server tsx scripts/admin-bootstrap.ts",
     "attachments:reconcile": "NODE_OPTIONS=--conditions=react-server tsx scripts/attachments-reconcile.ts",
+    "reminders:run": "NODE_OPTIONS=--conditions=react-server tsx scripts/reminders-run.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
