@@ -11,7 +11,7 @@
 
 ## 当前里程碑
 
-- **M10（能源财务）已完成开发和验证，等待用户验收，尚未提交（分支 `m10-energy-finance`，基于含 M9 的 main `7cc97c1`）。** 未经用户明确授权不得进入 M11。M0–M9 已本地提交并合并入 main，均未推送（推送推迟到 M12 再定）。
+- **M10（能源财务）已完成，用户已验收并本地提交 `20bd96d`（分支 `m10-energy-finance`，基于含 M9 的 main `7cc97c1`）。** 未经用户明确授权不得进入 M11。M0–M9 已本地提交并合并入 main，均未推送（推送推迟到 M12 再定）。
 - M10：费用汇总在 `src/server/costs/`（读取时现算，现金 / 消耗两种口径，纯函数 `src/lib/cost-report.ts`，按分精确平摊）；电价、其他费用写入在 `src/server/tariffs/`、`src/server/expenses/`，共用 `src/server/finance/`（`withFinanceRoute`、`lockFinanceActor`）。家充估算由服务器重算，在 `versionCreateData` 之后用 `estimateData` 覆盖金额并存快照；新 DTO 字段可选以兼容旧调用。能耗是纯函数 `src/lib/energy-efficiency.ts`。估算和未知金额永远单列，不当实际、不当 0。Prisma 7 漂移检查：`pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`（`--from-url` 已移除）。
 - 工单提交是一次事务：要在同一事务里复用既有写入，用已加锁的内部函数（`issueLocked`、`reverseLocked`、`createEventLocked`、`writeServiceItemLocked`、`versionCreateData`、M9 的 `addCoveragesLocked`、`writeVehicleSpecLocked`），不要复制逻辑。
 - 质保 / 套餐状态由 `src/lib/warranty-types.ts` 的 `termStatus` 读取时计算，不存储、不发通知；套餐次数 = 总次数 − 未作废抵扣之和，扣减前按 ID 锁套餐行。改装更新当前配置时原厂值不覆盖。MySQL JSON 列会重排对象键，比较 JSON 内容前先规范化（如 `readCandidates`）。MySQL 不允许 CHECK 引用带外键动作的列（3823），这类规则写在 Trigger 里。每追加一个迁移，M6、M7 测试里的迁移目录计数都要加 1，M9 测试里的计数和“倒数第 N 个迁移”、M10 测试里的迁移计数也要改（报告为改动的既有测试）。

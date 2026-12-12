@@ -10,27 +10,27 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                              |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                            |
 | 分支 / 基线 | `m10-energy-finance`，基于 `main` @ `7cc97c1`（M9 已本地合并入 main；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M10 已完成开发和验证，等待用户验收；尚未提交；M11 未授权**                                        |
-| 未提交变更  | M10 全部改动（见 `docs/m10-report.md` 第 2 节）                                                     |
+| 当前里程碑  | **M10 已完成，用户已验收，已本地提交 `20bd96d`（分支 `m10-energy-finance`，未推送）；M11 未授权**   |
+| 未提交变更  | 无                                                                                                  |
 
 ## 里程碑进度
 
-| 阶段    | 状态                                                  | 说明                                                                  |
-| ------- | ----------------------------------------------------- | --------------------------------------------------------------------- |
-| M0      | 已完成，已本地提交 `72e8833`                          | 报告：`docs/m0-baseline-report.md`                                    |
-| M1      | 已完成，已本地提交 `ff79270` 并合并入 main            | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`               |
-| M2      | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`          |
-| M3      | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`               |
-| M4      | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`        |
-| M5      | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`      |
-| M6      | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`        |
-| M7      | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md`  |
-| M8      | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`      |
-| M9      | 已完成，已本地提交 `c06f3b3`、`7cc97c1` 并合并入 main | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`    |
-| M10     | 已完成，等待验收（分支 `m10-energy-finance`，未提交） | 设计：`docs/m10-energy-finance-design.md`；报告：`docs/m10-report.md` |
-| M11–M14 | 未开始                                                | 不可越级                                                              |
+| 阶段    | 状态                                                      | 说明                                                                  |
+| ------- | --------------------------------------------------------- | --------------------------------------------------------------------- |
+| M0      | 已完成，已本地提交 `72e8833`                              | 报告：`docs/m0-baseline-report.md`                                    |
+| M1      | 已完成，已本地提交 `ff79270` 并合并入 main                | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`               |
+| M2      | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main     | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`          |
+| M3      | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main     | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`               |
+| M4      | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main     | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`        |
+| M5      | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main     | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`      |
+| M6      | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main     | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`        |
+| M7      | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main     | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md`  |
+| M8      | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main     | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`      |
+| M9      | 已完成，已本地提交 `c06f3b3`、`7cc97c1` 并合并入 main     | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`    |
+| M10     | 已完成，已本地提交 `20bd96d`（分支 `m10-energy-finance`） | 设计：`docs/m10-energy-finance-design.md`；报告：`docs/m10-report.md` |
+| M11–M14 | 未开始                                                    | 不可越级                                                              |
 
-## M10 已完成，等待验收（2026-12-13，未提交）
+## M10 已完成（2026-12-13，用户已验收，已本地提交 `20bd96d`）
 
 - 充电新字段：地点类型、费用来源（实际 / 估算）、电量是否估计、电池侧电量；旧记录默认“实际”。
 - 电价方案（超管维护，固定或峰谷，北京时间时段覆盖 24 小时）；调价追加生效日价格，同日再录为更正。家充估算由服务器按电价重算并保存快照（`estimateData`，创建仍走 `versionCreateData`）；估算单列，不算实际。
@@ -178,6 +178,6 @@
 
 ## 下一步
 
-1. M10 等待用户验收；同意后在 `m10-energy-finance` 本地提交（不推送）。
+1. M10 已按用户同意在 `m10-energy-finance` 本地提交 `20bd96d`（未推送）；开始 M11 前先本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M11。
 3. 推送已由用户同意推迟到 M12 再定；真实厂商 AI 实测、真实手册解析实测需要用户另行授权和独立测试配置。
