@@ -10,26 +10,26 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                            |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                          |
 | 分支 / 基线 | `m9-mods-warranty`，基于 `main` @ `4dcc1f7`（M8 已本地合并入 main；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M9 已完成，用户已验收并同意本地提交（分支 `m9-mods-warranty`，未推送）；M10 未授权**            |
+| 当前里程碑  | **M9 已完成，用户已验收，已本地提交 `c06f3b3`（分支 `m9-mods-warranty`，未推送）；M10 未授权**    |
 | 未提交变更  | 无                                                                                                |
 
 ## 里程碑进度
 
-| 阶段    | 状态                                                  | 说明                                                                 |
-| ------- | ----------------------------------------------------- | -------------------------------------------------------------------- |
-| M0      | 已完成，已本地提交 `72e8833`                          | 报告：`docs/m0-baseline-report.md`                                   |
-| M1      | 已完成，已本地提交 `ff79270` 并合并入 main            | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`              |
-| M2      | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`         |
-| M3      | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`              |
-| M4      | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`       |
-| M5      | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`     |
-| M6      | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`       |
-| M7      | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md` |
-| M8      | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`     |
-| M9      | 已完成，已本地提交（分支 `m9-mods-warranty`）         | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`   |
-| M10–M14 | 未开始                                                | 不可越级                                                             |
+| 阶段    | 状态                                                    | 说明                                                                 |
+| ------- | ------------------------------------------------------- | -------------------------------------------------------------------- |
+| M0      | 已完成，已本地提交 `72e8833`                            | 报告：`docs/m0-baseline-report.md`                                   |
+| M1      | 已完成，已本地提交 `ff79270` 并合并入 main              | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`              |
+| M2      | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main   | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`         |
+| M3      | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main   | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`              |
+| M4      | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main   | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`       |
+| M5      | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main   | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`     |
+| M6      | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main   | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`       |
+| M7      | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main   | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md` |
+| M8      | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main   | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`     |
+| M9      | 已完成，已本地提交 `c06f3b3`（分支 `m9-mods-warranty`） | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`   |
+| M10–M14 | 未开始                                                  | 不可越级                                                             |
 
-## M9 已完成（2026-12-12，用户已验收，已本地提交）
+## M9 已完成（2026-12-12，用户已验收，已本地提交 `c06f3b3`）
 
 - 质保 / 延保、保养套餐（超管登记，版本追加，作废也是版本）；状态由纯函数 `termStatus` 每次读取计算（60 天 / 2000 km 即将到期，未知里程不当 0）。
 - 费用承担（场景 4）：套餐抵扣、质保免费、活动、赠送、其他，可对应明细，实付总额不变；工单提交同事务记录（`addCoveragesLocked`），也可在记录详情补记；套餐扣减按 ID 锁套餐行、按维修当天检查有效期 / 里程、统计未作废次数；作废仅超管，次数退回。
@@ -164,6 +164,6 @@
 
 ## 下一步
 
-1. M9 已按用户同意在 `m9-mods-warranty` 本地提交（未推送）；开始 M10 前先本地合并回 main，再开新分支。
+1. M9 已按用户同意在 `m9-mods-warranty` 本地提交 `c06f3b3`（未推送）；开始 M10 前先本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M10。
 3. 真实厂商 AI 实测、真实手册解析实测，需要用户另行授权和独立测试配置。
