@@ -66,6 +66,14 @@ enum AuditAction {
   MAINTENANCE_CBS_RECORDED
   MAINTENANCE_EVENTS_IMPORTED
   REMINDER_JOB_TRIGGERED
+  PART_CHANGED
+  PART_COMPATIBILITY_SET
+  PART_PURCHASE_CREATED
+  PART_PURCHASE_VOIDED
+  INVENTORY_OPERATION_RECORDED
+  INVENTORY_OPERATION_REVERSED
+  PART_INSTALLATION_CHANGED
+  PART_SHOPPING_LIST_CHANGED
 }
 
 enum VehiclePowertrain {
@@ -198,6 +206,15 @@ model User {
   createdMaintenanceCbsReadings       MaintenanceCbsReading[]       @relation("MaintenanceCbsReadingCreator")
   notifications                       Notification[]
   triggeredJobRuns                    JobRun[]                      @relation("JobRunTrigger")
+  createdParts                        Part[]                        @relation("PartCreator")
+  createdPartFits                     PartCompatibility[]           @relation("PartCompatibilityCreator")
+  createdPartPurchases                PartPurchase[]                @relation("PartPurchaseCreator")
+  voidedPartPurchases                 PartPurchase[]                @relation("PartPurchaseVoider")
+  createdInventoryOperations          InventoryOperation[]          @relation("InventoryOperationCreator")
+  createdPartInstallations            PartInstallation[]            @relation("PartInstallationCreator")
+  voidedPartInstallations             PartInstallation[]            @relation("PartInstallationVoider")
+  createdShoppingItems                PartShoppingItem[]            @relation("PartShoppingItemCreator")
+  closedShoppingItems                 PartShoppingItem[]            @relation("PartShoppingItemCloser")
 
   @@index([role])
   @@index([status])
@@ -284,6 +301,10 @@ model Vehicle {
   observations   VehicleObservation[]
   attachments    Attachment[]
   documents      Document[]
+  partFits       PartCompatibility[]
+  partPurchases  PartPurchase[]
+  partOperations InventoryOperation[]
+  partInstalls   PartInstallation[]
   ruleDrafts     RuleDraft[]
   upkeepRules    MaintenanceRule[]
   upkeepEvents   MaintenanceEvent[]
@@ -666,6 +687,7 @@ model Attachment {
   uploadedBy       User              @relation("AttachmentUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
   archivedBy       User?             @relation("AttachmentArchiver", fields: [archivedByUserId], references: [id], onDelete: Restrict)
   documentVersions DocumentVersion[]
+  purchaseVouchers PartPurchase[]
 
   @@index([vehicleId, status, createdAt])
   @@index([status, createdAt])
@@ -1006,4 +1028,292 @@ model JobRun {
   triggeredBy       User?             @relation("JobRunTrigger", fields: [triggeredByUserId], references: [id], onDelete: Restrict)
 
   @@index([jobName, startedAt])
+}
+
+enum PartCategory {
+  PART
+  CONSUMABLE
+  FLUID
+  ACCESSORY
+  TOOL
+  OTHER
+}
+
+enum PartQuality {
+  GENUINE
+  OEM
+  AFTERMARKET
+  UNKNOWN
+}
+
+enum PartFitStatus {
+  CONFIRMED
+  UNCONFIRMED
+  INCOMPATIBLE
+}
+
+enum PurchaseChannel {
+  TAOBAO
+  TMALL
+  JD
+  XIANYU
+  PINDUODUO
+  ALIBABA_1688
+  DEALER_4S
+  PARTS_MARKET
+  OTHER
+}
+
+enum PartCondition {
+  NEW
+  USED
+  DISMANTLED
+  REFURBISHED
+}
+
+enum PartPurchaseStatus {
+  ACTIVE
+  VOIDED
+}
+
+enum InventoryOperationKind {
+  RECEIVE
+  OPENING
+  ISSUE
+  RETURN_FROM_USE
+  RETURN_TO_SELLER
+  SCRAP
+  COUNT_ADJUST
+  OPEN_PACKAGE
+  VOID_PURCHASE
+  REVERSAL
+}
+
+enum PartInstallationAction {
+  INSTALL
+  REMOVE
+}
+
+enum ShoppingItemStatus {
+  OPEN
+  PURCHASED
+  CANCELLED
+}
+
+/// Household part catalog. Editable master data (changes audited), never deleted.
+model Part {
+  id                 String               @id @default(cuid()) @db.VarChar(30)
+  name               String               @db.VarChar(120)
+  category           PartCategory
+  brand              String?              @db.VarChar(80)
+  oemNumber          String?              @db.VarChar(80)
+  manufacturerNumber String?              @db.VarChar(80)
+  specification      String?              @db.VarChar(300)
+  stockUnit          String               @db.VarChar(20)
+  quality            PartQuality          @default(UNKNOWN)
+  lowStockThreshold  Decimal?             @db.Decimal(12, 3)
+  notes              String?              @db.Text
+  isArchived         Boolean              @default(false)
+  createdByUserId    String               @db.VarChar(30)
+  createdAt          DateTime             @default(now()) @db.DateTime(3)
+  updatedAt          DateTime             @updatedAt @db.DateTime(3)
+  createdBy          User                 @relation("PartCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  fits               PartCompatibility[]
+  purchaseLines      PartPurchaseLine[]
+  batches            InventoryBatch[]
+  operations         InventoryOperation[]
+  installations      PartInstallation[]
+  shoppingItems      PartShoppingItem[]
+
+  @@index([isArchived, name])
+  @@index([oemNumber])
+}
+
+/// Fitment evidence for a part on a vehicle. Append-only; the latest row is current.
+model PartCompatibility {
+  id              String        @id @default(cuid()) @db.VarChar(30)
+  partId          String        @db.VarChar(30)
+  vehicleId       String        @db.VarChar(30)
+  status          PartFitStatus
+  evidence        String?       @db.VarChar(500)
+  createdByUserId String        @db.VarChar(30)
+  createdAt       DateTime      @default(now()) @db.DateTime(3)
+  part            Part          @relation(fields: [partId], references: [id], onDelete: Restrict)
+  vehicle         Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User          @relation("PartCompatibilityCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([partId, vehicleId, createdAt])
+  @@index([vehicleId])
+}
+
+/// A purchase order. Only ACTIVE -> VOIDED may change, once (DB trigger).
+model PartPurchase {
+  id                  String               @id @default(cuid()) @db.VarChar(30)
+  idempotencyKey      String               @unique @db.Char(36)
+  requestHash         String               @db.Char(64)
+  channel             PurchaseChannel
+  channelName         String?              @db.VarChar(40)
+  orderNumber         String?              @db.VarChar(80)
+  productUrl          String?              @db.VarChar(2048)
+  shareCode           String?              @db.VarChar(500)
+  sellerName          String?              @db.VarChar(120)
+  purchasedOn         DateTime             @db.Date
+  paidOn              DateTime?            @db.Date
+  shippingFee         Decimal?             @db.Decimal(12, 2)
+  condition           PartCondition
+  warrantyNote        String?              @db.VarChar(300)
+  notes               String?              @db.Text
+  vehicleId           String?              @db.VarChar(30)
+  voucherAttachmentId String?              @db.VarChar(30)
+  status              PartPurchaseStatus   @default(ACTIVE)
+  voidedAt            DateTime?            @db.DateTime(3)
+  voidedByUserId      String?              @db.VarChar(30)
+  voidReason          String?              @db.VarChar(500)
+  createdByUserId     String               @db.VarChar(30)
+  createdAt           DateTime             @default(now()) @db.DateTime(3)
+  vehicle             Vehicle?             @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  voucher             Attachment?          @relation(fields: [voucherAttachmentId], references: [id], onDelete: Restrict)
+  createdBy           User                 @relation("PartPurchaseCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  voidedBy            User?                @relation("PartPurchaseVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+  lines               PartPurchaseLine[]
+  operations          InventoryOperation[]
+
+  @@index([purchasedOn])
+  @@index([status, purchasedOn])
+}
+
+/// One line of a purchase; received as exactly one batch. Immutable.
+model PartPurchaseLine {
+  id                   String          @id @default(cuid()) @db.VarChar(30)
+  purchaseId           String          @db.VarChar(30)
+  lineNumber           Int
+  partId               String          @db.VarChar(30)
+  purchaseQuantity     Decimal         @db.Decimal(12, 3)
+  purchaseUnit         String          @db.VarChar(20)
+  unitsPerPurchaseUnit Decimal         @db.Decimal(12, 4)
+  stockQuantity        Decimal         @db.Decimal(12, 3)
+  lineTotal            Decimal         @db.Decimal(12, 2)
+  unitCost             Decimal         @db.Decimal(14, 4)
+  purchase             PartPurchase    @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  part                 Part            @relation(fields: [partId], references: [id], onDelete: Restrict)
+  batch                InventoryBatch?
+
+  @@unique([purchaseId, lineNumber])
+  @@index([partId])
+}
+
+/// Stock batch. onHand is the running sum of its movements (CHECK onHand >= 0).
+model InventoryBatch {
+  id               String              @id @default(cuid()) @db.VarChar(30)
+  partId           String              @db.VarChar(30)
+  purchaseLineId   String?             @unique @db.VarChar(30)
+  receivedOn       DateTime            @db.Date
+  quantityReceived Decimal             @db.Decimal(12, 3)
+  onHand           Decimal             @db.Decimal(12, 3)
+  unitCost         Decimal?            @db.Decimal(14, 4)
+  condition        PartCondition
+  location         String?             @db.VarChar(80)
+  openedOn         DateTime?           @db.Date
+  createdAt        DateTime            @default(now()) @db.DateTime(3)
+  updatedAt        DateTime            @updatedAt @db.DateTime(3)
+  part             Part                @relation(fields: [partId], references: [id], onDelete: Restrict)
+  purchaseLine     PartPurchaseLine?   @relation(fields: [purchaseLineId], references: [id], onDelete: Restrict)
+  movements        InventoryMovement[]
+
+  @@index([partId, receivedOn])
+}
+
+/// One stock operation. Idempotency key and reversal target are unique. Immutable.
+model InventoryOperation {
+  id                  String                 @id @default(cuid()) @db.VarChar(30)
+  idempotencyKey      String                 @unique @db.Char(36)
+  requestHash         String                 @db.Char(64)
+  kind                InventoryOperationKind
+  partId              String                 @db.VarChar(30)
+  vehicleId           String?                @db.VarChar(30)
+  purchaseId          String?                @db.VarChar(30)
+  sourceOperationId   String?                @db.VarChar(30)
+  reversesOperationId String?                @unique @db.VarChar(30)
+  occurredOn          DateTime               @db.Date
+  odometerKm          Decimal?               @db.Decimal(10, 1)
+  refundAmount        Decimal?               @db.Decimal(12, 2)
+  reason              String?                @db.VarChar(500)
+  notes               String?                @db.Text
+  createdByUserId     String                 @db.VarChar(30)
+  createdAt           DateTime               @default(now()) @db.DateTime(3)
+  part                Part                   @relation(fields: [partId], references: [id], onDelete: Restrict)
+  vehicle             Vehicle?               @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  purchase            PartPurchase?          @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  source              InventoryOperation?    @relation("InventoryOperationSource", fields: [sourceOperationId], references: [id], onDelete: Restrict)
+  derived             InventoryOperation[]   @relation("InventoryOperationSource")
+  reverses            InventoryOperation?    @relation("InventoryOperationReversal", fields: [reversesOperationId], references: [id], onDelete: Restrict)
+  reversedBy          InventoryOperation?    @relation("InventoryOperationReversal")
+  createdBy           User                   @relation("InventoryOperationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  movements           InventoryMovement[]
+  installations       PartInstallation[]
+
+  @@index([partId, createdAt])
+  @@index([vehicleId, occurredOn])
+  @@index([sourceOperationId])
+}
+
+/// Quantity change of one batch within one operation (+ in, - out). Immutable.
+model InventoryMovement {
+  id            String             @id @default(cuid()) @db.VarChar(30)
+  operationId   String             @db.VarChar(30)
+  batchId       String             @db.VarChar(30)
+  quantityDelta Decimal            @db.Decimal(12, 3)
+  unitCost      Decimal?           @db.Decimal(14, 4)
+  createdAt     DateTime           @default(now()) @db.DateTime(3)
+  operation     InventoryOperation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  batch         InventoryBatch     @relation(fields: [batchId], references: [id], onDelete: Restrict)
+
+  @@index([operationId])
+  @@index([batchId, createdAt])
+}
+
+/// Install / remove history on a vehicle. Only a one-time void may change.
+model PartInstallation {
+  id              String                 @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                 @db.VarChar(30)
+  partId          String                 @db.VarChar(30)
+  action          PartInstallationAction
+  performedOn     DateTime               @db.Date
+  odometerKm      Decimal?               @db.Decimal(10, 1)
+  position        String?                @db.VarChar(80)
+  operationId     String?                @db.VarChar(30)
+  notes           String?                @db.Text
+  createdByUserId String                 @db.VarChar(30)
+  createdAt       DateTime               @default(now()) @db.DateTime(3)
+  voidedAt        DateTime?              @db.DateTime(3)
+  voidedByUserId  String?                @db.VarChar(30)
+  voidReason      String?                @db.VarChar(500)
+  vehicle         Vehicle                @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  part            Part                   @relation(fields: [partId], references: [id], onDelete: Restrict)
+  operation       InventoryOperation?    @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  createdBy       User                   @relation("PartInstallationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  voidedBy        User?                  @relation("PartInstallationVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, performedOn])
+  @@index([partId, performedOn])
+  @@index([operationId])
+}
+
+/// Purchase preparation list. Only OPEN -> PURCHASED / CANCELLED may change, once.
+model PartShoppingItem {
+  id              String             @id @default(cuid()) @db.VarChar(30)
+  partId          String?            @db.VarChar(30)
+  name            String             @db.VarChar(120)
+  quantity        Decimal?           @db.Decimal(12, 3)
+  notes           String?            @db.VarChar(500)
+  status          ShoppingItemStatus @default(OPEN)
+  createdByUserId String             @db.VarChar(30)
+  createdAt       DateTime           @default(now()) @db.DateTime(3)
+  closedAt        DateTime?          @db.DateTime(3)
+  closedByUserId  String?            @db.VarChar(30)
+  part            Part?              @relation(fields: [partId], references: [id], onDelete: Restrict)
+  createdBy       User               @relation("PartShoppingItemCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  closedBy        User?              @relation("PartShoppingItemCloser", fields: [closedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
 }

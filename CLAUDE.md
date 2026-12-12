@@ -11,7 +11,8 @@
 
 ## 当前里程碑
 
-- **M6（保养提醒、养护日历、零部件履历）已完成并本地提交 `c483c09`（分支 `m6-reminders`，基于含 M5 的 main `5372cef`，未推送、未合并入 main）。**未经用户明确授权不得进入 M7。M0–M5 已本地提交并合并入 main，均未推送。
+- **M7（零件目录、采购与库存）已完成，分支 `m7-parts-inventory`（基于含 M6 的 main `fce5125`），尚未提交，等待用户验收与同意本地提交（不推送）。** 未经用户明确授权不得进入 M8。M0–M6 已本地提交并合并入 main，均未推送。
+- 库存只能通过 `InventoryOperation` + `InventoryMovement` 改变（只追加，批次 `onHand` 有 CHECK）；数量 / 金额只用 `src/lib/inventory-math.ts` 的 BigInt 精确计算，不用浮点；`tsconfig` 目标低于 ES2020，不能写 `0n` 字面量，用 `BigInt(0)`。写操作带提交编号幂等，锁顺序 会话 → 用户 → 车辆 → 零件 → 批次。
 - 提醒只从 M5 计划推导（`src/lib/maintenance-reminders.ts`），后台任务靠数据库租约 + 唯一索引防重复；服务器组件不要从 `"use client"` 文件导入常量（只会拿到引用，有测试）。
 - 保养计划由纯函数 `src/lib/maintenance-plan.ts` 每次读取时计算，不存储；没有依据不生成日期；只有超管能建规则，且只能用已确认草稿或手工建，系统不自动设定厂家周期。schema 既有行不能被 `prisma format` 重新对齐（有测试按原文比对），新增反向关联用短字段名。
 - AI 相关：默认关闭；单元测试和端到端只用 mock / 本地假模型服务，不使用真实付费 Key；真实厂商实测需用户授权和独立测试配置。

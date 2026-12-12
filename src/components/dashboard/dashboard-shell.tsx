@@ -12,6 +12,7 @@ import {
   KeyRound,
   LayoutDashboard,
   Menu,
+  Package,
   Users,
   X,
 } from "lucide-react";
@@ -64,6 +65,12 @@ const NAVIGATION = [
     href: "/dashboard/calendar",
     label: "养护日历",
     icon: CalendarDays,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+  },
+  {
+    href: "/dashboard/parts",
+    label: "零件库存",
+    icon: Package,
     roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
   },
   {

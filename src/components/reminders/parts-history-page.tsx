@@ -6,6 +6,11 @@ import {
   MAINTENANCE_EVENT_KIND_LABELS,
   type MaintenanceEventKindName,
 } from "@/lib/maintenance-types";
+import { formatQuantity } from "@/lib/inventory-math";
+import {
+  INSTALLATION_ACTION_LABELS,
+  type VehiclePartActivityDto,
+} from "@/lib/inventory-types";
 import type { PartsHistoryDto } from "@/lib/reminder-types";
 
 const SOURCE_LABELS = {
@@ -28,7 +33,13 @@ function describeDate(value: string | null, precision: string): string {
 }
 
 /** Read-only history: built from service records and maintenance events. */
-export function PartsHistoryPage({ data }: { data: PartsHistoryDto }) {
+export function PartsHistoryPage({
+  data,
+  activity,
+}: {
+  data: PartsHistoryDto;
+  activity: VehiclePartActivityDto;
+}) {
   const vehicleHref = `/dashboard/vehicles/${encodeURIComponent(data.vehicle.id)}`;
 
   return (
@@ -45,8 +56,8 @@ export function PartsHistoryPage({ data }: { data: PartsHistoryDto }) {
           零部件履历
         </h1>
         <p className="text-muted-foreground mt-2">
-          {data.vehicle.name} ·
-          由维修记录明细和保养记录自动汇总，只读；要修改请到原记录更正。
+          {data.vehicle.name} · 由维修记录明细、保养记录和零件库存的领用 /
+          安装记录自动汇总，只读；要修改请到原记录更正。
         </p>
       </header>
 
@@ -98,6 +109,71 @@ export function PartsHistoryPage({ data }: { data: PartsHistoryDto }) {
                     </li>
                   ))}
                 </ol>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="catalog-heading" className="mt-8">
+        <h2 className="text-foreground font-semibold" id="catalog-heading">
+          库存零件领用与安装
+        </h2>
+        {activity.issues.length === 0 && activity.installations.length === 0 ? (
+          <p className="text-muted-foreground mt-2 text-sm">
+            还没有从零件库存领用到这辆车或安装的记录。
+          </p>
+        ) : (
+          <ul className="border-border bg-surface divide-border mt-3 divide-y rounded-xl border">
+            {activity.installations.map((installation) => (
+              <li className="p-3 text-sm" key={`i-${installation.id}`}>
+                <span
+                  className={
+                    installation.voided
+                      ? "text-muted-foreground line-through"
+                      : "text-foreground"
+                  }
+                >
+                  {installation.performedOn} ·{" "}
+                  {INSTALLATION_ACTION_LABELS[installation.action]}{" "}
+                  <Link
+                    className="text-primary hover:underline"
+                    href={`/dashboard/parts/${encodeURIComponent(installation.partId)}`}
+                  >
+                    {installation.partName}
+                  </Link>
+                  {installation.position ? ` · ${installation.position}` : ""}
+                </span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {formatKm(installation.odometerKm)}
+                  {installation.voided ? " · 已作废" : ""}
+                </span>
+              </li>
+            ))}
+            {activity.issues.map((issue) => (
+              <li className="p-3 text-sm" key={`o-${issue.operationId}`}>
+                <span
+                  className={
+                    issue.reversed
+                      ? "text-muted-foreground line-through"
+                      : "text-foreground"
+                  }
+                >
+                  {issue.occurredOn} · 领用{" "}
+                  <Link
+                    className="text-primary hover:underline"
+                    href={`/dashboard/parts/${encodeURIComponent(issue.partId)}`}
+                  >
+                    {issue.partName}
+                  </Link>{" "}
+                  {formatQuantity(issue.quantity)} {issue.stockUnit}
+                </span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {formatKm(issue.odometerKm)}
+                  {issue.reversed ? " · 已冲销" : ""}
+                </span>
               </li>
             ))}
           </ul>
