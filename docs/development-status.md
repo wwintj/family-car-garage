@@ -10,8 +10,8 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                        |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                      |
 | 分支 / 基线 | `m6-reminders`，基于 `main` @ `5372cef`（M5 已本地合并入 main；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M6 已完成，未提交（分支 `m6-reminders`），等用户同意后本地提交；M7 等用户批准**             |
-| 未提交变更  | M6 全部改动（见 `docs/m6-report.md` 第 2 节）                                                 |
+| 当前里程碑  | **M6 已完成并本地提交 `c483c09`（分支 `m6-reminders`，未推送）；M7 等用户批准**               |
+| 未提交变更  | 无                                                                                            |
 
 ## 里程碑进度
 
@@ -23,10 +23,10 @@
 | M3     | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`          |
 | M4     | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`   |
 | M5     | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md` |
-| M6     | 已完成，未提交（分支 `m6-reminders`）                 | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`   |
+| M6     | 已完成，已本地提交 `c483c09`（分支 `m6-reminders`）   | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`   |
 | M7–M14 | 未开始                                                | 不可越级                                                         |
 
-## M6 已完成（2026-12-12，未提交）
+## M6 已完成（2026-12-12，已本地提交 `c483c09`）
 
 - 站内保养提醒：规则版本加提醒档位（默认 `90,30,7,0` 天、`1000,0` 公里），由纯函数 `src/lib/maintenance-reminders.ts` 从 M5 计划推导；去重键 规则+方向+到期值+档位；同一到期只发最小已到档，已发更近档不再发更远档（含改档位后）；更正后待发取消、已发保留、重新需要时恢复。
 - 后台任务 `src/server/reminders/reminder-job.ts`：数据库租约（`JobLease`，10 分钟）+ `(提醒, 用户)` 唯一索引防重复；每车一个事务（锁收件人 → 车辆，收件人变化则本车下次重试）；`JobRun` 运行记录。命令 `pnpm reminders:run [--loop --interval=秒]`（退出码 0/1/2/3）；超管可在通知页手动运行（审计 `REMINDER_JOB_TRIGGERED`）。**生产定时任务未配置（M13）。**
@@ -124,6 +124,6 @@
 
 ## 下一步
 
-1. M6 已完成未提交，等用户同意后在 `m6-reminders` 本地提交（不推送）；开始 M7 前先把 `m6-reminders` 本地合并回 main，再开新分支。
+1. M6 已按用户同意本地提交 `c483c09`（未推送）；开始 M7 前先把 `m6-reminders` 本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M7。
 3. 真实厂商 AI 实测、真实手册解析实测，需要用户另行授权和独立测试配置。
