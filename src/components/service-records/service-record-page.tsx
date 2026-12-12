@@ -52,9 +52,12 @@ function SummaryCard({
 export function ServiceRecordPage({
   data,
   initialCreateType = null,
+  workOrders = null,
 }: {
   data: VehicleServicePageDto;
   initialCreateType?: ServiceRecordType | null;
+  /** M8: work order drafts and the entry to a new work order. */
+  workOrders?: React.ReactNode;
 }) {
   const [createType, setCreateType] = useState<ServiceRecordType | null>(
     initialCreateType,
@@ -112,6 +115,8 @@ export function ServiceRecordPage({
           该车辆已归档，只能查看历史维修与保养记录。
         </div>
       ) : null}
+
+      {workOrders}
 
       <div className="mt-8 grid gap-4 md:grid-cols-3">
         <SummaryCard label="保养汇总" summary={data.maintenanceSummary} />

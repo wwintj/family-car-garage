@@ -651,6 +651,84 @@ export async function voidPurchase(
 // ----------------------------------------------------------- operations
 
 /** Net quantity that may still come back from an issue, per batch. */
+/** Stock leaving a part: the chosen batch, or FIFO over all batches. */
+function planOutflow(
+  batches: LockedBatch[],
+  quantity: string,
+  batchId: string | null,
+): MovementPlan[] {
+  let allocations;
+  if (batchId) {
+    const batch = batches.find((candidate) => candidate.id === batchId);
+    if (!batch) throw new InventoryError("BATCH_NOT_USABLE");
+    if (compareDecimal(batch.onHand, quantity, QUANTITY_SCALE) < 0) {
+      throw new InventoryError("INSUFFICIENT_STOCK");
+    }
+    allocations = [{ batchId: batch.id, quantity }];
+  } else {
+    allocations = allocateFifo(batches, quantity);
+    if (!allocations) throw new InventoryError("INSUFFICIENT_STOCK");
+  }
+  return allocations.map((allocation) => ({
+    batchId: allocation.batchId,
+    delta: negate(allocation.quantity),
+    unitCost:
+      batches.find((batch) => batch.id === allocation.batchId)?.unitCost ??
+      null,
+  }));
+}
+
+export type LockedIssueInput = {
+  idempotencyKey: string;
+  requestHash: string;
+  partId: string;
+  vehicleId: string;
+  quantity: string;
+  batchId: string | null;
+  occurredOn: string;
+  odometerKm: string | null;
+  notes: string | null;
+};
+
+/**
+ * Issues stock to a vehicle inside the caller's transaction. The caller has
+ * already locked actor, vehicle, the part row and its batches (in that
+ * order) and checked the part is not archived. Used by work orders (M8).
+ */
+export async function issueLocked(
+  tx: Tx,
+  actor: InventoryMutationContext,
+  batches: LockedBatch[],
+  input: LockedIssueInput,
+): Promise<{ operationId: string; movements: MovementPlan[] }> {
+  await assertKeyUnused(tx, input.idempotencyKey);
+  const plans = planOutflow(batches, input.quantity, input.batchId);
+  const operation = await tx.inventoryOperation.create({
+    data: {
+      idempotencyKey: input.idempotencyKey,
+      requestHash: input.requestHash,
+      kind: "ISSUE",
+      partId: input.partId,
+      vehicleId: input.vehicleId,
+      odometerKm: input.odometerKm,
+      occurredOn: date(input.occurredOn),
+      notes: input.notes,
+      createdByUserId: actor.userId,
+    },
+    select: { id: true },
+  });
+  await applyMovements(tx, batches, operation.id, plans);
+  await audit(
+    tx,
+    actor,
+    AuditAction.INVENTORY_OPERATION_RECORDED,
+    "InventoryOperation",
+    operation.id,
+    { kind: "ISSUE", partId: input.partId, movementCount: plans.length },
+  );
+  return { operationId: operation.id, movements: plans };
+}
+
 async function returnableByBatch(tx: Tx, sourceOperationId: string) {
   const source = await tx.inventoryOperation.findUniqueOrThrow({
     where: { id: sourceOperationId },
@@ -767,24 +845,7 @@ export async function recordOperation(
         switch (input.kind) {
           case "ISSUE":
           case "SCRAP": {
-            let allocations;
-            if (input.batchId) {
-              const batch = batchById(input.batchId);
-              if (
-                compareDecimal(batch.onHand, input.quantity, QUANTITY_SCALE) < 0
-              ) {
-                throw new InventoryError("INSUFFICIENT_STOCK");
-              }
-              allocations = [{ batchId: batch.id, quantity: input.quantity }];
-            } else {
-              allocations = allocateFifo(batches, input.quantity);
-              if (!allocations) throw new InventoryError("INSUFFICIENT_STOCK");
-            }
-            plans = allocations.map((allocation) => ({
-              batchId: allocation.batchId,
-              delta: negate(allocation.quantity),
-              unitCost: batchById(allocation.batchId).unitCost,
-            }));
+            plans = planOutflow(batches, input.quantity, input.batchId);
             extra =
               input.kind === "ISSUE"
                 ? { vehicleId: input.vehicleId, odometerKm: input.odometerKm }
@@ -949,6 +1010,94 @@ export async function recordOperation(
   return { operationId: result.id, replayed: result.replayed };
 }
 
+/**
+ * Reverses an operation with compensating movements inside the caller's
+ * transaction; the caller holds the part and batch locks. An issue with
+ * live returns or installations is refused (HAS_DEPENDENTS).
+ */
+export async function reverseLocked(
+  tx: Tx,
+  actor: InventoryMutationContext,
+  batches: LockedBatch[],
+  operationId: string,
+  input: {
+    idempotencyKey: string;
+    requestHash: string;
+    reason: string;
+    now: Date;
+  },
+): Promise<string> {
+  await assertKeyUnused(tx, input.idempotencyKey);
+  const operation = await tx.inventoryOperation.findUniqueOrThrow({
+    where: { id: operationId },
+    select: {
+      kind: true,
+      partId: true,
+      vehicleId: true,
+      reversedBy: { select: { id: true } },
+      movements: {
+        select: { batchId: true, quantityDelta: true, unitCost: true },
+      },
+      derived: {
+        where: { kind: "RETURN_FROM_USE" },
+        select: { reversedBy: { select: { id: true } } },
+      },
+      installations: { where: { voidedAt: null }, select: { id: true } },
+    },
+  });
+
+  if (
+    !REVERSIBLE_OPERATION_KINDS.includes(operation.kind as OperationKindName)
+  ) {
+    throw new InventoryError("NOT_REVERSIBLE");
+  }
+  if (operation.reversedBy) throw new InventoryError("ALREADY_REVERSED");
+  if (
+    operation.kind === "ISSUE" &&
+    (operation.derived.some((ret) => !ret.reversedBy) ||
+      operation.installations.length > 0)
+  ) {
+    throw new InventoryError("HAS_DEPENDENTS");
+  }
+
+  const reversal = await tx.inventoryOperation.create({
+    data: {
+      idempotencyKey: input.idempotencyKey,
+      requestHash: input.requestHash,
+      kind: "REVERSAL",
+      partId: operation.partId,
+      vehicleId: operation.vehicleId,
+      reversesOperationId: operationId,
+      occurredOn: date(businessToday(input.now)),
+      reason: input.reason,
+      createdByUserId: actor.userId,
+    },
+    select: { id: true },
+  });
+
+  await applyMovements(
+    tx,
+    batches,
+    reversal.id,
+    operation.movements.map((movement) => ({
+      batchId: movement.batchId,
+      delta: negate(String(movement.quantityDelta)),
+      unitCost: movement.unitCost === null ? null : String(movement.unitCost),
+    })),
+  );
+
+  await audit(
+    tx,
+    actor,
+    AuditAction.INVENTORY_OPERATION_REVERSED,
+    "InventoryOperation",
+    reversal.id,
+    { reversesOperationId: operationId, kind: operation.kind },
+  );
+
+  return reversal.id;
+}
+
 export async function reverseOperation(
   actor: InventoryMutationContext,
   operationId: string,
@@ -974,79 +1123,13 @@ export async function reverseOperation(
           requireActiveVehicle: false,
         });
         await lockPartRow(tx, original.partId);
-        await assertKeyUnused(tx, input.idempotencyKey);
         const batches = await lockPartBatches(tx, original.partId);
-
-        const operation = await tx.inventoryOperation.findUniqueOrThrow({
-          where: { id: operationId },
-          select: {
-            kind: true,
-            vehicleId: true,
-            reversedBy: { select: { id: true } },
-            movements: {
-              select: { batchId: true, quantityDelta: true, unitCost: true },
-            },
-            derived: {
-              where: { kind: "RETURN_FROM_USE" },
-              select: { reversedBy: { select: { id: true } } },
-            },
-            installations: { where: { voidedAt: null }, select: { id: true } },
-          },
+        return reverseLocked(tx, actor, batches, operationId, {
+          idempotencyKey: input.idempotencyKey,
+          requestHash: hash,
+          reason: input.reason,
+          now,
         });
-
-        if (
-          !REVERSIBLE_OPERATION_KINDS.includes(
-            operation.kind as OperationKindName,
-          )
-        ) {
-          throw new InventoryError("NOT_REVERSIBLE");
-        }
-        if (operation.reversedBy) throw new InventoryError("ALREADY_REVERSED");
-        if (
-          operation.kind === "ISSUE" &&
-          (operation.derived.some((ret) => !ret.reversedBy) ||
-            operation.installations.length > 0)
-        ) {
-          throw new InventoryError("HAS_DEPENDENTS");
-        }
-
-        const reversal = await tx.inventoryOperation.create({
-          data: {
-            idempotencyKey: input.idempotencyKey,
-            requestHash: hash,
-            kind: "REVERSAL",
-            partId: original.partId,
-            vehicleId: operation.vehicleId,
-            reversesOperationId: operationId,
-            occurredOn: date(businessToday(now)),
-            reason: input.reason,
-            createdByUserId: actor.userId,
-          },
-          select: { id: true },
-        });
-
-        await applyMovements(
-          tx,
-          batches,
-          reversal.id,
-          operation.movements.map((movement) => ({
-            batchId: movement.batchId,
-            delta: negate(String(movement.quantityDelta)),
-            unitCost:
-              movement.unitCost === null ? null : String(movement.unitCost),
-          })),
-        );
-
-        await audit(
-          tx,
-          actor,
-          AuditAction.INVENTORY_OPERATION_REVERSED,
-          "InventoryOperation",
-          reversal.id,
-          { reversesOperationId: operationId, kind: operation.kind },
-        );
-
-        return reversal.id;
       }),
   );
 

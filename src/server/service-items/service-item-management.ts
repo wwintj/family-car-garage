@@ -186,6 +186,56 @@ function mapVersionConflict(error: unknown): never {
   throw error;
 }
 
+/**
+ * Writes a new item (version 1 and audit) inside the caller's transaction,
+ * after access to the vehicle and record has been checked under lock.
+ * Used by work orders (M8).
+ */
+export async function writeServiceItemLocked(
+  transaction: TransactionClient,
+  target: {
+    actorUserId: string;
+    ipAddress: string | null;
+    vehicleId: string;
+    serviceRecordId: string;
+    input: CreateServiceItemInput;
+  },
+) {
+  const item = await transaction.serviceItem.create({
+    data: {
+      serviceRecordId: target.serviceRecordId,
+      createdByUserId: target.actorUserId,
+    },
+    select: { id: true },
+  });
+
+  await transaction.serviceItemVersion.create({
+    data: {
+      serviceItemId: item.id,
+      versionNumber: 1,
+      ...versionCreateData(target.input, target.actorUserId, null),
+    },
+  });
+  await appendAuditLog(
+    {
+      actorUserId: target.actorUserId,
+      action: AuditAction.SERVICE_ITEM_CREATED,
+      targetType: "SERVICE_ITEM",
+      targetId: item.id,
+      metadata: {
+        vehicleId: target.vehicleId,
+        serviceRecordId: target.serviceRecordId,
+        itemCategory: target.input.category,
+        versionNumber: 1,
+      },
+      ipAddress: target.ipAddress,
+    },
+    transaction,
+  );
+
+  return item;
+}
+
 export async function createServiceItem(
   actor: ServiceItemMutationContext,
   vehicleId: string,
@@ -206,39 +256,13 @@ export async function createServiceItem(
       throw new ServiceItemError("RESOURCE_NOT_FOUND");
     }
 
-    const item = await transaction.serviceItem.create({
-      data: {
-        serviceRecordId: serviceRecord.id,
-        createdByUserId: current.actor.id,
-      },
-      select: { id: true },
+    return writeServiceItemLocked(transaction, {
+      actorUserId: current.actor.id,
+      ipAddress: actor.ipAddress,
+      vehicleId: current.vehicle.id,
+      serviceRecordId: serviceRecord.id,
+      input,
     });
-
-    await transaction.serviceItemVersion.create({
-      data: {
-        serviceItemId: item.id,
-        versionNumber: 1,
-        ...versionCreateData(input, current.actor.id, null),
-      },
-    });
-    await appendAuditLog(
-      {
-        actorUserId: current.actor.id,
-        action: AuditAction.SERVICE_ITEM_CREATED,
-        targetType: "SERVICE_ITEM",
-        targetId: item.id,
-        metadata: {
-          vehicleId: current.vehicle.id,
-          serviceRecordId: serviceRecord.id,
-          itemCategory: input.category,
-          versionNumber: 1,
-        },
-        ipAddress: actor.ipAddress,
-      },
-      transaction,
-    );
-
-    return item;
   });
 }
 

@@ -76,7 +76,8 @@ function toSnapshot(
   };
 }
 
-function versionCreateData(
+/** Version columns from validated input; work orders (M8) reuse it. */
+export function versionCreateData(
   input: CreateServiceRecordInput | CorrectServiceRecordInput,
   createdByUserId: string,
   correctionReason: string | null,

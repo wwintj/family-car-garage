@@ -714,6 +714,7 @@ export async function getVehiclePartActivity(
         part: { select: { name: true, stockUnit: true } },
         movements: { select: { quantityDelta: true } },
         reversedBy: { select: { id: true } },
+        orderPart: { select: { serviceRecordId: true } },
       },
     }),
     prisma.partInstallation.findMany({
@@ -745,6 +746,7 @@ export async function getVehiclePartActivity(
         normalizeDecimal(String(v), 1),
       ),
       reversed: issue.reversedBy !== null,
+      serviceRecordId: issue.orderPart?.serviceRecordId ?? null,
     })),
     installations: installations.map((installation) =>
       toInstallationDto(installation, vehicles, installation.part.name),

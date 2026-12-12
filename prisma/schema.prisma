@@ -74,6 +74,9 @@ enum AuditAction {
   INVENTORY_OPERATION_REVERSED
   PART_INSTALLATION_CHANGED
   PART_SHOPPING_LIST_CHANGED
+  WORK_ORDER_DRAFT_CHANGED
+  WORK_ORDER_SUBMITTED
+  WORK_ORDER_CORRECTED
 }
 
 enum VehiclePowertrain {
@@ -215,6 +218,13 @@ model User {
   voidedPartInstallations             PartInstallation[]            @relation("PartInstallationVoider")
   createdShoppingItems                PartShoppingItem[]            @relation("PartShoppingItemCreator")
   closedShoppingItems                 PartShoppingItem[]            @relation("PartShoppingItemCloser")
+  createdOrderDrafts                  WorkOrderDraft[]              @relation("WorkOrderDraftCreator")
+  updatedOrderDrafts                  WorkOrderDraft[]              @relation("WorkOrderDraftUpdater")
+  submittedOrderDrafts                WorkOrderDraft[]              @relation("WorkOrderDraftSubmitter")
+  discardedOrderDrafts                WorkOrderDraft[]              @relation("WorkOrderDraftDiscarder")
+  createdOrderVersions                WorkOrderVersion[]            @relation("WorkOrderVersionCreator")
+  createdOrderParts                   WorkOrderPart[]               @relation("WorkOrderPartCreator")
+  createdOrderFiles                   WorkOrderFile[]               @relation("WorkOrderFileCreator")
 
   @@index([role])
   @@index([status])
@@ -304,6 +314,7 @@ model Vehicle {
   partFits       PartCompatibility[]
   partPurchases  PartPurchase[]
   partOperations InventoryOperation[]
+  orderDrafts    WorkOrderDraft[]
   partInstalls   PartInstallation[]
   ruleDrafts     RuleDraft[]
   upkeepRules    MaintenanceRule[]
@@ -379,6 +390,10 @@ model ServiceRecord {
   versions        ServiceRecordVersion[]
   items           ServiceItem[]
   upkeepEvents    MaintenanceEvent[]
+  orderDraft      WorkOrderDraft?
+  orderInfo       WorkOrderVersion[]
+  orderParts      WorkOrderPart[]
+  orderFiles      WorkOrderFile[]
 
   @@index([vehicleId, createdAt])
   @@index([createdByUserId, createdAt])
@@ -688,6 +703,7 @@ model Attachment {
   archivedBy       User?             @relation("AttachmentArchiver", fields: [archivedByUserId], references: [id], onDelete: Restrict)
   documentVersions DocumentVersion[]
   purchaseVouchers PartPurchase[]
+  orderFiles       WorkOrderFile[]
 
   @@index([vehicleId, status, createdAt])
   @@index([status, createdAt])
@@ -1124,6 +1140,7 @@ model Part {
   operations         InventoryOperation[]
   installations      PartInstallation[]
   shoppingItems      PartShoppingItem[]
+  orderParts         WorkOrderPart[]
 
   @@index([isArchived, name])
   @@index([oemNumber])
@@ -1251,6 +1268,7 @@ model InventoryOperation {
   createdBy           User                   @relation("InventoryOperationCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   movements           InventoryMovement[]
   installations       PartInstallation[]
+  orderPart           WorkOrderPart?
 
   @@index([partId, createdAt])
   @@index([vehicleId, occurredOn])
@@ -1316,4 +1334,95 @@ model PartShoppingItem {
   closedBy        User?              @relation("PartShoppingItemCloser", fields: [closedByUserId], references: [id], onDelete: Restrict)
 
   @@index([status, createdAt])
+}
+
+// M8 work orders. A draft is editable until it is submitted; submitting
+// writes the formal service record, items, stock issues, maintenance events
+// and links in one transaction. Everything formal is append-only.
+
+enum WorkOrderDraftStatus {
+  DRAFT
+  SUBMITTED
+  DISCARDED
+}
+
+/// Editable work order draft. Only DRAFT rows change; never deleted.
+model WorkOrderDraft {
+  id                String               @id @default(cuid()) @db.VarChar(30)
+  vehicleId         String               @db.VarChar(30)
+  status            WorkOrderDraftStatus @default(DRAFT)
+  revision          Int                  @default(1)
+  title             String               @db.VarChar(120)
+  payload           Json
+  serviceRecordId   String?              @unique @db.VarChar(30)
+  createdByUserId   String               @db.VarChar(30)
+  createdAt         DateTime             @default(now()) @db.DateTime(3)
+  updatedByUserId   String               @db.VarChar(30)
+  updatedAt         DateTime             @default(now()) @db.DateTime(3)
+  submittedAt       DateTime?            @db.DateTime(3)
+  submittedByUserId String?              @db.VarChar(30)
+  discardedAt       DateTime?            @db.DateTime(3)
+  discardedByUserId String?              @db.VarChar(30)
+  vehicle           Vehicle              @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  serviceRecord     ServiceRecord?       @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  createdBy         User                 @relation("WorkOrderDraftCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  updatedBy         User                 @relation("WorkOrderDraftUpdater", fields: [updatedByUserId], references: [id], onDelete: Restrict)
+  submittedBy       User?                @relation("WorkOrderDraftSubmitter", fields: [submittedByUserId], references: [id], onDelete: Restrict)
+  discardedBy       User?                @relation("WorkOrderDraftDiscarder", fields: [discardedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([vehicleId, status, updatedAt])
+}
+
+/// Work order number and labour of a service record. Immutable versions.
+model WorkOrderVersion {
+  id               String        @id @default(cuid()) @db.VarChar(30)
+  serviceRecordId  String        @db.VarChar(30)
+  versionNumber    Int
+  orderNumber      String?       @db.VarChar(60)
+  laborHours       Decimal?      @db.Decimal(6, 2)
+  laborCost        Decimal?      @db.Decimal(12, 2)
+  correctionReason String?       @db.VarChar(500)
+  createdByUserId  String        @db.VarChar(30)
+  createdAt        DateTime      @default(now()) @db.DateTime(3)
+  serviceRecord    ServiceRecord @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  createdBy        User          @relation("WorkOrderVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceRecordId, versionNumber])
+}
+
+/// Stock issued for a service record. A correction appends a line that
+/// replaces the previous one (its issue reversed in the same transaction).
+model WorkOrderPart {
+  id               String              @id @default(cuid()) @db.VarChar(30)
+  serviceRecordId  String              @db.VarChar(30)
+  partId           String              @db.VarChar(30)
+  operationId      String?             @unique @db.VarChar(30)
+  replacesLineId   String?             @unique @db.VarChar(30)
+  correctionReason String?             @db.VarChar(500)
+  createdByUserId  String              @db.VarChar(30)
+  createdAt        DateTime            @default(now()) @db.DateTime(3)
+  serviceRecord    ServiceRecord       @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  part             Part                @relation(fields: [partId], references: [id], onDelete: Restrict)
+  operation        InventoryOperation? @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  replaces         WorkOrderPart?      @relation("WorkOrderPartReplacement", fields: [replacesLineId], references: [id], onDelete: Restrict)
+  replacedBy       WorkOrderPart?      @relation("WorkOrderPartReplacement")
+  createdBy        User                @relation("WorkOrderPartCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([serviceRecordId, createdAt])
+  @@index([partId])
+}
+
+/// Vehicle attachment (photo, invoice) linked to a service record. Immutable.
+model WorkOrderFile {
+  id              String        @id @default(cuid()) @db.VarChar(30)
+  serviceRecordId String        @db.VarChar(30)
+  attachmentId    String        @db.VarChar(30)
+  createdByUserId String        @db.VarChar(30)
+  createdAt       DateTime      @default(now()) @db.DateTime(3)
+  serviceRecord   ServiceRecord @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  attachment      Attachment    @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  createdBy       User          @relation("WorkOrderFileCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([serviceRecordId, attachmentId])
+  @@index([attachmentId])
 }

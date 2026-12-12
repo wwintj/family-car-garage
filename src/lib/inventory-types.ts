@@ -375,6 +375,8 @@ export type VehiclePartActivityDto = {
     quantity: string;
     odometerKm: string | null;
     reversed: boolean;
+    /** The work order (M8) that issued this, if any. */
+    serviceRecordId: string | null;
   }[];
   installations: InstallationDto[];
 };

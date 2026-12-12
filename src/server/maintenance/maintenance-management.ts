@@ -248,6 +248,59 @@ function eventVersionData(input: {
   };
 }
 
+/**
+ * Records a completed maintenance event inside the caller's transaction,
+ * after the actor and vehicle are locked and checked. Used by work orders.
+ */
+export async function createEventLocked(
+  transaction: Tx,
+  actor: MaintenanceMutationContext,
+  vehicleId: string,
+  input: CreateEventInput,
+): Promise<{ eventId: string }> {
+  const rule = await activeRuleOfVehicle(transaction, vehicleId, input.ruleId);
+  if (!eventKindAllowed(rule, input.kind))
+    throw new MaintenanceError("RULE_KIND_MISMATCH");
+  await assertServiceRecord(transaction, vehicleId, input.serviceRecordId);
+
+  const event = await transaction.maintenanceEvent.create({
+    data: {
+      vehicleId,
+      ruleId: input.ruleId,
+      serviceRecordId: input.serviceRecordId,
+      createdByUserId: actor.userId,
+      versions: {
+        create: {
+          versionNumber: 1,
+          ...eventVersionData(input),
+          createdByUserId: actor.userId,
+        },
+      },
+    },
+    select: { id: true },
+  });
+
+  await appendAuditLog(
+    {
+      actorUserId: actor.userId,
+      action: AuditAction.MAINTENANCE_EVENT_CREATED,
+      targetType: "MaintenanceEvent",
+      targetId: event.id,
+      metadata: {
+        vehicleId,
+        ruleId: input.ruleId,
+        kind: input.kind,
+        datePrecision: input.datePrecision,
+        linkedServiceRecord: input.serviceRecordId !== null,
+      },
+      ipAddress: actor.ipAddress,
+    },
+    transaction,
+  );
+
+  return { eventId: event.id };
+}
+
 /** Members with access record completed work and back-fill history. */
 export async function createMaintenanceEvent(
   actor: MaintenanceMutationContext,
@@ -260,51 +313,7 @@ export async function createMaintenanceEvent(
       requireActiveVehicle: true,
     });
 
-    const rule = await activeRuleOfVehicle(
-      transaction,
-      vehicleId,
-      input.ruleId,
-    );
-    if (!eventKindAllowed(rule, input.kind))
-      throw new MaintenanceError("RULE_KIND_MISMATCH");
-    await assertServiceRecord(transaction, vehicleId, input.serviceRecordId);
-
-    const event = await transaction.maintenanceEvent.create({
-      data: {
-        vehicleId,
-        ruleId: input.ruleId,
-        serviceRecordId: input.serviceRecordId,
-        createdByUserId: actor.userId,
-        versions: {
-          create: {
-            versionNumber: 1,
-            ...eventVersionData(input),
-            createdByUserId: actor.userId,
-          },
-        },
-      },
-      select: { id: true },
-    });
-
-    await appendAuditLog(
-      {
-        actorUserId: actor.userId,
-        action: AuditAction.MAINTENANCE_EVENT_CREATED,
-        targetType: "MaintenanceEvent",
-        targetId: event.id,
-        metadata: {
-          vehicleId,
-          ruleId: input.ruleId,
-          kind: input.kind,
-          datePrecision: input.datePrecision,
-          linkedServiceRecord: input.serviceRecordId !== null,
-        },
-        ipAddress: actor.ipAddress,
-      },
-      transaction,
-    );
-
-    return { eventId: event.id };
+    return createEventLocked(transaction, actor, vehicleId, input);
   });
 }
 

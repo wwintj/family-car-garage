@@ -174,6 +174,17 @@ export function PartsHistoryPage({
                   · {formatKm(issue.odometerKm)}
                   {issue.reversed ? " · 已冲销" : ""}
                 </span>
+                {issue.serviceRecordId ? (
+                  <>
+                    <span className="text-muted-foreground"> · </span>
+                    <Link
+                      className="text-primary hover:underline"
+                      href={`${vehicleHref}/service/${encodeURIComponent(issue.serviceRecordId)}`}
+                    >
+                      维修工单
+                    </Link>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>
