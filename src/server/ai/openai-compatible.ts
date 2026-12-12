@@ -3,9 +3,14 @@ import { z } from "zod";
 import { OutboundError, type ValidatedEndpoint } from "./outbound-policy";
 import { secureHttpRequest, type HttpTransport } from "./secure-http";
 
+/** OpenAI-compatible content part; images go as base64 data URLs only. */
+export type ChatContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
 export type ChatMessage = {
   role: "system" | "user";
-  content: string;
+  content: string | ChatContentPart[];
 };
 
 export type ChatRequest = {

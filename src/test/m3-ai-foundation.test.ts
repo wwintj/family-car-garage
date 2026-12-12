@@ -861,7 +861,8 @@ describe("AI isolation from core features", () => {
   });
 
   it("model output is rendered as text, never as HTML", () => {
-    const assistant = readSource("src/components/ai/ai-assistant.tsx");
+    // M11: the M3 single-turn page became the Copilot page (same rule).
+    const assistant = readSource("src/components/ai/copilot-page.tsx");
 
     expect(assistant).not.toContain("dangerouslySetInnerHTML");
     expect(assistant).toContain("whitespace-pre-wrap");

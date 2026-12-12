@@ -76,6 +76,26 @@ const ERROR_RESPONSES: Record<AiErrorCode, [number, string]> = {
   INVALID_ROUTE: [400, "任务路由配置无效"],
   UNSAFE_URL: [400, "Base URL 未通过安全检查"],
   NO_CHANGES: [400, "没有需要保存的变化"],
+  VEHICLE_NOT_FOUND: [404, "车辆不存在"],
+  DRAFT_NOT_FOUND: [404, "草稿不存在"],
+  DRAFT_CLOSED: [409, "这份草稿已经确认或放弃"],
+  DRAFT_IN_PROGRESS: [
+    409,
+    "这份草稿正在确认中。如果上次确认被中断，请先到记录列表核对是否已经写入，10 分钟后可以重新确认",
+  ],
+  INVALID_OUTPUT: [
+    502,
+    "AI 返回的内容无法识别，请换一种描述或换一张更清晰的图片",
+  ],
+  IMAGE_NOT_USABLE: [
+    400,
+    "图片需要是这辆车的有效 PNG / JPEG / WebP 附件，且不超过 4 MB",
+  ],
+  CONFIRM_INVALID: [400, "内容不符合要求"],
+  CONSENT_REQUIRED: [
+    400,
+    "发送图片前需要勾选同意（图片中的车牌、VIN 等不会被遮蔽）",
+  ],
 };
 
 export function aiErrorResponse(error: unknown): NextResponse | null {

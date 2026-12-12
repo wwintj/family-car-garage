@@ -55,7 +55,22 @@ export type AiGatewayDeps = {
   env?: NodeJS.ProcessEnv;
   /** Task-specific instructions; must keep treating user content as untrusted. */
   systemPrompt?: string;
+  /**
+   * Images sent with the prompt (VISION_OCR only). They cannot be redacted,
+   * so callers must have the user's explicit consent for each one.
+   */
+  images?: readonly AiImageInput[];
+  /** Ask for JSON output when the model declares it can produce JSON. */
+  preferJson?: boolean;
 };
+
+export type AiImageInput = {
+  mimeType: "image/png" | "image/jpeg" | "image/webp";
+  data: Buffer;
+};
+
+/** Rough input-token estimate for one image (providers differ). */
+export const IMAGE_TOKEN_ESTIMATE = 1000;
 
 export type AiChatResult = {
   text: string;
@@ -305,14 +320,36 @@ export async function runAiChat(
     throw new AiError("NO_ROUTE");
   }
 
+  const images = options.images ?? [];
+
+  if (images.length > 0 && task !== "VISION_OCR") {
+    // Only the vision task may carry images (routing checks the capability).
+    throw new AiError("NO_ROUTE");
+  }
+
   const redaction = redactSensitiveText(prompt);
+  const systemPrompt = options.systemPrompt ?? SYSTEM_PROMPT;
   const messages: ChatMessage[] = [
-    { role: "system", content: options.systemPrompt ?? SYSTEM_PROMPT },
-    { role: "user", content: redaction.text },
+    { role: "system", content: systemPrompt },
+    {
+      role: "user",
+      content:
+        images.length === 0
+          ? redaction.text
+          : [
+              { type: "text", text: redaction.text },
+              ...images.map((image) => ({
+                type: "image_url" as const,
+                image_url: {
+                  url: `data:${image.mimeType};base64,${image.data.toString("base64")}`,
+                },
+              })),
+            ],
+    },
   ];
-  const inputTokenEstimate = estimateInputTokens(
-    messages.map((message) => message.content),
-  );
+  const inputTokenEstimate =
+    estimateInputTokens([systemPrompt, redaction.text]) +
+    images.length * IMAGE_TOKEN_ESTIMATE;
   let lastError: ProviderError | null = null;
 
   for (const [index, candidate] of candidates.entries()) {
@@ -353,7 +390,8 @@ export async function runAiChat(
         model: model.modelId,
         messages,
         maxOutputTokens: model.maxOutputTokens,
-        ...(AI_TASK_DEFINITIONS[task].requires.includes("json")
+        ...(AI_TASK_DEFINITIONS[task].requires.includes("json") ||
+        (options.preferJson && model.supportsJson)
           ? { responseFormat: "json" as const }
           : {}),
       });

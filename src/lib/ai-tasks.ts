@@ -31,7 +31,7 @@ export const AI_TASK_DEFINITIONS: Record<
 > = {
   GENERAL_CHAT: {
     label: "问答",
-    description: "AI 助手的单轮问答。",
+    description: "AI 助手与 Copilot 问答（Copilot 支持 JSON 的模型效果更好）。",
     requires: [],
     available: true,
   },
@@ -43,15 +43,15 @@ export const AI_TASK_DEFINITIONS: Record<
   },
   VISION_OCR: {
     label: "图片识别",
-    description: "识别工单、小票等图片（后续里程碑启用）。",
+    description: "识别工单、小票、商品截图，生成待确认的草稿。",
     requires: ["vision"],
-    available: false,
+    available: true,
   },
   DRAFT_GENERATION: {
     label: "草稿生成",
-    description: "生成待确认的记录草稿（后续里程碑启用）。",
+    description: "从一段文字生成待确认的记录草稿。",
     requires: ["json"],
-    available: false,
+    available: true,
   },
 };
 

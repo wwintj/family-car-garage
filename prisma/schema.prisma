@@ -86,6 +86,10 @@ enum AuditAction {
   VEHICLE_EXPENSE_CREATED
   VEHICLE_EXPENSE_CORRECTED
   COST_EXPORTED
+  AI_COPILOT_ASKED
+  AI_DRAFT_CREATED
+  AI_DRAFT_CONFIRMED
+  AI_DRAFT_DISCARDED
 }
 
 enum VehiclePowertrain {
@@ -250,6 +254,8 @@ model User {
   createdTariffRates                  TariffRate[]                  @relation("TariffRateCreator")
   createdExpenses                     VehicleExpense[]              @relation("VehicleExpenseCreator")
   createdExpVersions                  VehicleExpenseVersion[]       @relation("VehicleExpenseVersionCreator")
+  createdAiDrafts                     AiDraft[]                     @relation("AiDraftCreator")
+  confirmedAiDrafts                   AiDraft[]                     @relation("AiDraftConfirmer")
 
   @@index([role])
   @@index([status])
@@ -345,6 +351,7 @@ model Vehicle {
   claims         WarrantyClaim[]
   modProjects    ModificationProject[]
   expenses       VehicleExpense[]
+  aiDrafts       AiDraft[]
   partInstalls   PartInstallation[]
   ruleDrafts     RuleDraft[]
   upkeepRules    MaintenanceRule[]
@@ -751,6 +758,7 @@ model Attachment {
   packageFiles     ServicePackageVersion[]
   modLinks         ModificationLink[]
   expenseFiles     VehicleExpenseVersion[]
+  aiDrafts         AiDraft[]
 
   @@index([vehicleId, status, createdAt])
   @@index([status, createdAt])
@@ -1877,5 +1885,56 @@ model VehicleExpenseVersion {
 
   @@unique([expenseId, versionNumber])
   @@index([occurredOn])
+  @@index([attachmentId])
+}
+
+enum AiDraftKind {
+  ENERGY_RECORD
+  VEHICLE_EXPENSE
+  PART_PURCHASE
+  WORK_ORDER
+}
+
+enum AiDraftSource {
+  TEXT
+  IMAGE
+}
+
+enum AiDraftStatus {
+  PENDING
+  CONFIRMING
+  CONFIRMED
+  DISCARDED
+}
+
+/// M11: a suggestion from the model. Only a person's confirmation turns it
+/// into a record, through the same service and validation as manual entry.
+model AiDraft {
+  id                String        @id @default(cuid()) @db.VarChar(30)
+  vehicleId         String        @db.VarChar(30)
+  createdByUserId   String        @db.VarChar(30)
+  kind              AiDraftKind
+  source            AiDraftSource
+  attachmentId      String?       @db.VarChar(30)
+  suggestion        Json
+  warnings          Json
+  providerName      String        @db.VarChar(80)
+  modelLabel        String        @db.VarChar(120)
+  redactedCount     Int           @default(0)
+  status            AiDraftStatus @default(PENDING)
+  confirmStartedAt  DateTime?     @db.DateTime(3)
+  targetType        String?       @db.VarChar(30)
+  targetId          String?       @db.VarChar(30)
+  confirmedByUserId String?       @db.VarChar(30)
+  confirmedAt       DateTime?     @db.DateTime(3)
+  createdAt         DateTime      @default(now()) @db.DateTime(3)
+  updatedAt         DateTime      @updatedAt @db.DateTime(3)
+  vehicle           Vehicle       @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy         User          @relation("AiDraftCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  confirmedBy       User?         @relation("AiDraftConfirmer", fields: [confirmedByUserId], references: [id], onDelete: Restrict)
+  attachment        Attachment?   @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+
+  @@index([createdByUserId, status, createdAt])
+  @@index([vehicleId, status, createdAt])
   @@index([attachmentId])
 }

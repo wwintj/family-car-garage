@@ -6,7 +6,7 @@ import type {
   AiKeyStatus,
   AiSettingsPageDto,
 } from "@/lib/ai-types";
-import { AI_TASK_DEFINITIONS, AI_TASKS } from "@/lib/ai-tasks";
+import { AI_TASK_DEFINITIONS, AI_TASKS, type AiTaskName } from "@/lib/ai-tasks";
 import { getPrismaClient } from "@/server/db/prisma";
 
 import { loadAiSetting } from "./ai-actor";
@@ -243,12 +243,13 @@ export async function getAiSettingsPage(
 export async function getAiAssistantState(
   user: ViewerState,
   now: Date = new Date(),
+  task: AiTaskName = "GENERAL_CHAT",
 ): Promise<AiAssistantStateDto> {
   const prisma = getPrismaClient();
   const [setting, route, monthRequests] = await Promise.all([
     loadAiSetting(prisma),
     prisma.aiTaskRoute.findUnique({
-      where: { task: "GENERAL_CHAT" },
+      where: { task },
       select: {
         allowCrossProviderFallback: true,
         primaryModel: { select: modelSelect },
@@ -288,8 +289,8 @@ export async function getAiAssistantState(
 
   const usable =
     route !== null &&
-    (checkModelUsability("GENERAL_CHAT", route.primaryModel) === "OK" ||
-      checkFallbackUsability("GENERAL_CHAT", route) === "OK");
+    (checkModelUsability(task, route.primaryModel) === "OK" ||
+      checkFallbackUsability(task, route) === "OK");
 
   return {
     ...base,

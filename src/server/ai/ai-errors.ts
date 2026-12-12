@@ -19,7 +19,15 @@ export type AiErrorCode =
   | "IN_USE"
   | "INVALID_ROUTE"
   | "UNSAFE_URL"
-  | "NO_CHANGES";
+  | "NO_CHANGES"
+  | "VEHICLE_NOT_FOUND"
+  | "DRAFT_NOT_FOUND"
+  | "DRAFT_CLOSED"
+  | "DRAFT_IN_PROGRESS"
+  | "INVALID_OUTPUT"
+  | "IMAGE_NOT_USABLE"
+  | "CONSENT_REQUIRED"
+  | "CONFIRM_INVALID";
 
 export class AiError extends Error {
   readonly code: AiErrorCode;
