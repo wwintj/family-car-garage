@@ -60,6 +60,11 @@ enum AuditAction {
   DOCUMENT_VERSION_ADDED
   RULE_DRAFT_CHANGED
   RULE_DRAFT_REVIEWED
+  MAINTENANCE_RULE_CHANGED
+  MAINTENANCE_EVENT_CREATED
+  MAINTENANCE_EVENT_CORRECTED
+  MAINTENANCE_CBS_RECORDED
+  MAINTENANCE_EVENTS_IMPORTED
 }
 
 enum VehiclePowertrain {
@@ -185,6 +190,11 @@ model User {
   createdDocumentVersions             DocumentVersion[]             @relation("DocumentVersionCreator")
   createdRuleDrafts                   RuleDraft[]                   @relation("RuleDraftCreator")
   reviewedRuleDrafts                  RuleDraft[]                   @relation("RuleDraftReviewer")
+  createdMaintenanceRules             MaintenanceRule[]             @relation("MaintenanceRuleCreator")
+  createdMaintenanceRuleVersions      MaintenanceRuleVersion[]      @relation("MaintenanceRuleVersionCreator")
+  createdMaintenanceEvents            MaintenanceEvent[]            @relation("MaintenanceEventCreator")
+  createdMaintenanceEventVersions     MaintenanceEventVersion[]     @relation("MaintenanceEventVersionCreator")
+  createdMaintenanceCbsReadings       MaintenanceCbsReading[]       @relation("MaintenanceCbsReadingCreator")
 
   @@index([role])
   @@index([status])
@@ -272,6 +282,8 @@ model Vehicle {
   attachments    Attachment[]
   documents      Document[]
   ruleDrafts     RuleDraft[]
+  upkeepRules    MaintenanceRule[]
+  upkeepEvents   MaintenanceEvent[]
 
   @@index([status])
   @@index([brand, model])
@@ -341,6 +353,7 @@ model ServiceRecord {
   createdBy       User                   @relation("ServiceRecordCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   versions        ServiceRecordVersion[]
   items           ServiceItem[]
+  upkeepEvents    MaintenanceEvent[]
 
   @@index([vehicleId, createdAt])
   @@index([createdByUserId, createdAt])
@@ -745,6 +758,7 @@ model RuleDraft {
   createdBy           User              @relation("RuleDraftCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
   reviewedBy          User?             @relation("RuleDraftReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
   sourceReferences    SourceReference[]
+  maintenanceRule     MaintenanceRule?
 
   @@index([vehicleId, status])
   @@index([documentVersionId])
@@ -765,4 +779,133 @@ model SourceReference {
   @@index([ruleDraftId])
   @@index([documentVersionId])
   @@index([chunkId])
+}
+
+enum MaintenanceAction {
+  REPLACE
+  INSPECT
+  TOP_UP
+  OTHER
+}
+
+enum MaintenanceRuleKind {
+  INTERVAL
+  CONDITION
+  CBS
+}
+
+enum MaintenanceRuleCategory {
+  MANUFACTURER
+  CUSTOM
+  MODIFICATION
+}
+
+enum MaintenanceEventKind {
+  REPLACE
+  INSPECT
+  TOP_UP
+  OTHER
+  BASELINE
+}
+
+enum MaintenanceDatePrecision {
+  DAY
+  MONTH
+  YEAR
+  UNKNOWN
+}
+
+model MaintenanceRule {
+  id              String                   @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                   @db.VarChar(30)
+  ruleDraftId     String?                  @unique @db.VarChar(30)
+  createdByUserId String                   @db.VarChar(30)
+  createdAt       DateTime                 @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  ruleDraft       RuleDraft?               @relation(fields: [ruleDraftId], references: [id], onDelete: Restrict)
+  createdBy       User                     @relation("MaintenanceRuleCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        MaintenanceRuleVersion[]
+  events          MaintenanceEvent[]
+  cbsReadings     MaintenanceCbsReading[]
+
+  @@index([vehicleId, createdAt])
+}
+
+model MaintenanceRuleVersion {
+  id                  String                  @id @default(cuid()) @db.VarChar(30)
+  ruleId              String                  @db.VarChar(30)
+  versionNumber       Int
+  itemName            String                  @db.VarChar(100)
+  action              MaintenanceAction
+  kind                MaintenanceRuleKind
+  category            MaintenanceRuleCategory
+  firstIntervalKm     Int?
+  firstIntervalMonths Int?
+  intervalKm          Int?
+  intervalMonths      Int?
+  condition           String?                 @db.VarChar(500)
+  notes               String?                 @db.VarChar(1000)
+  isActive            Boolean                 @default(true)
+  changeReason        String?                 @db.VarChar(500)
+  createdByUserId     String                  @db.VarChar(30)
+  createdAt           DateTime                @default(now()) @db.DateTime(3)
+  rule                MaintenanceRule         @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  createdBy           User                    @relation("MaintenanceRuleVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([ruleId, versionNumber])
+  @@index([createdByUserId, createdAt])
+}
+
+model MaintenanceEvent {
+  id              String                    @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                    @db.VarChar(30)
+  ruleId          String                    @db.VarChar(30)
+  serviceRecordId String?                   @db.VarChar(30)
+  createdByUserId String                    @db.VarChar(30)
+  createdAt       DateTime                  @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  rule            MaintenanceRule           @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  serviceRecord   ServiceRecord?            @relation(fields: [serviceRecordId], references: [id], onDelete: Restrict)
+  createdBy       User                      @relation("MaintenanceEventCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        MaintenanceEventVersion[]
+
+  @@index([vehicleId, createdAt])
+  @@index([ruleId, createdAt])
+  @@index([serviceRecordId])
+}
+
+model MaintenanceEventVersion {
+  id               String                   @id @default(cuid()) @db.VarChar(30)
+  eventId          String                   @db.VarChar(30)
+  versionNumber    Int
+  kind             MaintenanceEventKind
+  performedOn      DateTime?                @db.Date
+  datePrecision    MaintenanceDatePrecision
+  odometerKm       Decimal?                 @db.Decimal(10, 1)
+  notes            String?                  @db.VarChar(1000)
+  isVoided         Boolean                  @default(false)
+  correctionReason String?                  @db.VarChar(500)
+  createdByUserId  String                   @db.VarChar(30)
+  createdAt        DateTime                 @default(now()) @db.DateTime(3)
+  event            MaintenanceEvent         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  createdBy        User                     @relation("MaintenanceEventVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([eventId, versionNumber])
+  @@index([createdByUserId, createdAt])
+}
+
+model MaintenanceCbsReading {
+  id              String          @id @default(cuid()) @db.VarChar(30)
+  ruleId          String          @db.VarChar(30)
+  observedOn      DateTime        @db.Date
+  dueOn           DateTime?       @db.Date
+  remainingKm     Int?
+  odometerKm      Decimal?        @db.Decimal(10, 1)
+  notes           String?         @db.VarChar(500)
+  createdByUserId String          @db.VarChar(30)
+  createdAt       DateTime        @default(now()) @db.DateTime(3)
+  rule            MaintenanceRule @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  createdBy       User            @relation("MaintenanceCbsReadingCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@index([ruleId, observedOn])
 }

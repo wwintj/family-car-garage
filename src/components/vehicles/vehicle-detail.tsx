@@ -12,6 +12,7 @@ import {
   RotateCcw,
   Archive,
   Wrench,
+  CalendarClock,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -209,6 +210,24 @@ export function VehicleDetail({
           >
             <ClipboardList aria-hidden="true" className="size-4" />
             技术档案
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-foreground text-lg font-semibold">保养计划</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              保养规则、下次日期和里程、历史补录。
+            </p>
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/maintenance`}
+          >
+            <CalendarClock aria-hidden="true" className="size-4" />
+            保养计划
           </Link>
         </div>
       </section>
