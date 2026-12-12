@@ -28,10 +28,10 @@
 | M8      | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main     | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`      |
 | M9      | 已完成，已本地提交 `c06f3b3`、`7cc97c1` 并合并入 main     | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`    |
 | M10     | 已完成，已本地提交 `20bd96d`（分支 `m10-energy-finance`） | 设计：`docs/m10-energy-finance-design.md`；报告：`docs/m10-report.md` |
-| M11     | 已完成，等待验收与提交（分支 `m11-copilot`）              | 设计：`docs/m11-copilot-design.md`；报告：`docs/m11-report.md`        |
+| M11     | 已完成，已本地提交 `16ee59d`（分支 `m11-copilot`）        | 设计：`docs/m11-copilot-design.md`；报告：`docs/m11-report.md`        |
 | M12–M14 | 未开始                                                    | 不可越级                                                              |
 
-## M11 已完成（2026-12-13，等待用户验收，未提交）
+## M11 已完成（2026-12-13，用户已验收，已本地提交 `16ee59d`）
 
 - Copilot（`/dashboard/ai`）：规划（≤4 个调用）→ 服务器校验并执行 7 个白名单只读工具 → 回答；每次另做一次资料检索。车辆只以代号 V1… 交给模型，只列当前用户可见的车辆；未知工具、多余参数、未知代号被拒并显示。只保留真实来源的引用，链接由服务器生成；回答按纯文本显示。
 - AI 草稿（`/dashboard/ai/drafts`）：文字（`DRAFT_GENERATION`）或图片（`VISION_OCR`，需勾选同意，PNG / JPEG / WebP ≤ 4 MB、本车附件）生成加油充电、其他费用、零件采购、维修工单草稿；宽松解析并给出核对提示，忽略模型给的 ID。确认时用手工录入同一 schema 校验并调用原服务函数；原子领取防重复，“确认中”10 分钟后可重试，采购编号由草稿派生可回放。
@@ -190,6 +190,6 @@
 
 ## 下一步
 
-1. M11 等待用户验收；用户同意后在 `m11-copilot` 本地提交（不推送），开始 M12 前先本地合并回 main，再开新分支。
+1. M11 已本地提交（不推送）；开始 M12 前先把 `m11-copilot` 本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M12。
 3. 推送已由用户同意推迟到 M12 再定；真实厂商 AI 实测、真实手册解析实测需要用户另行授权和独立测试配置。

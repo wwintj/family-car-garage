@@ -11,7 +11,7 @@
 
 ## 当前里程碑
 
-- **M11（Copilot 全业务工具 / OCR）开发与验证完成，等待用户验收；未提交（分支 `m11-copilot`，基于含 M10 的 main `329b2cf`）。** 未经用户明确授权不得进入 M12。M0–M10 已本地提交并合并入 main，均未推送（推送推迟到 M12 再定）。
+- **M11（Copilot 全业务工具 / OCR）已完成，用户已验收，已在分支 `m11-copilot` 本地提交 `16ee59d`（未推送，未合并入 main；开始 M12 前先本地合并）。** 未经用户明确授权不得进入 M12。M0–M10 已本地提交并合并入 main，均未推送（推送推迟到 M12 再定）。
 - M11：Copilot 与 AI 草稿在 `src/server/copilot/`（接口 `/api/copilot`、`/api/ai-drafts`，外壳 `withCopilotRoute`）。`src/server/ai/` 是纯网关层，不得依赖业务领域；`/api/ai/` 下只放 `withAiRoute` 路由，`/api/vehicles/` 不得依赖 AI 层（M3–M5 有测试）。Copilot 只有白名单只读工具，车辆以代号 V1… 交给模型；草稿确认必须复用手工录入的 schema 和服务函数，不另写写入逻辑。图片只走 `VISION_OCR` 且需用户勾选同意。
 - M10：费用汇总在 `src/server/costs/`（读取时现算，现金 / 消耗两种口径，纯函数 `src/lib/cost-report.ts`，按分精确平摊）；电价、其他费用写入在 `src/server/tariffs/`、`src/server/expenses/`，共用 `src/server/finance/`（`withFinanceRoute`、`lockFinanceActor`）。家充估算由服务器重算，在 `versionCreateData` 之后用 `estimateData` 覆盖金额并存快照；新 DTO 字段可选以兼容旧调用。能耗是纯函数 `src/lib/energy-efficiency.ts`。估算和未知金额永远单列，不当实际、不当 0。Prisma 7 漂移检查：`pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`（`--from-url` 已移除）。
 - 工单提交是一次事务：要在同一事务里复用既有写入，用已加锁的内部函数（`issueLocked`、`reverseLocked`、`createEventLocked`、`writeServiceItemLocked`、`versionCreateData`、M9 的 `addCoveragesLocked`、`writeVehicleSpecLocked`），不要复制逻辑。
