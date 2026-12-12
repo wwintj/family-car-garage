@@ -10,8 +10,8 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                        |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                      |
 | 分支 / 基线 | `m4-knowledge`，基于 `main` @ `5339927`（main 已本地快进到 M3；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M4 已完成，待用户验收；未提交**                                                             |
-| 未提交变更  | M4 全部改动（见 `docs/m4-report.md` 第 2 节），等待用户同意后在 `m4-knowledge` 本地提交       |
+| 当前里程碑  | **M4 已完成并本地提交 `54ee381`（分支 `m4-knowledge`，未推送）；M5 等用户批准**               |
+| 未提交变更  | 无                                                                                            |
 
 ## 里程碑进度
 
@@ -21,10 +21,10 @@
 | M1     | 已完成，已本地提交 `ff79270` 并合并入 main            | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`        |
 | M2     | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`   |
 | M3     | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`        |
-| M4     | 已完成（待验收，未提交）                              | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md` |
+| M4     | 已完成，已本地提交 `54ee381`（分支 `m4-knowledge`）   | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md` |
 | M5–M14 | 未开始                                                | 不可越级                                                       |
 
-## M4 已完成（2026-12-12，未提交）
+## M4 已完成（2026-12-12，已本地提交 `54ee381`）
 
 - 私有附件：流式上传、按内容识别类型（PDF / JPEG / PNG / WebP / UTF-8 文本）、50 MB 上限、随机存储名、0600 权限；PENDING → ACTIVE + 失败补偿；`pnpm attachments:reconcile`（默认只报告）。
 - 下载：车辆 ACL、no-store、nosniff、sandbox CSP，文本一律 text/plain；下载写审计。
@@ -100,6 +100,6 @@
 
 ## 下一步
 
-1. 等待用户验收 M4，并同意后在 `m4-knowledge` 本地提交（不推送）；之后再把 `m4-knowledge` 本地合并回 main。
+1. M4 已按用户同意本地提交 `54ee381`（未推送）。开始 M5 时先把 `m4-knowledge` 本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M5（保养规则与提醒）。
 3. 真实厂商 AI 实测、真实手册解析实测，需要用户另行授权和独立测试配置。
