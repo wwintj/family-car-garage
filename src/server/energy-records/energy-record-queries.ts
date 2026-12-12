@@ -7,7 +7,15 @@ import type {
   EnergySummaryDto,
   VehicleEnergyPageDto,
 } from "@/lib/energy-record-types";
+import { computeEfficiency } from "@/lib/energy-efficiency";
+import { buildOdometerTimeline } from "@/lib/odometer-timeline";
+import { readBreakdown } from "@/lib/tariff-estimate";
 import { getPrismaClient } from "@/server/db/prisma";
+import { listTariffs } from "@/server/tariffs/tariff-queries";
+import {
+  loadVehicleReadings,
+  toOdometerInputs,
+} from "@/server/vehicle-observations/vehicle-observation-readings";
 import { canViewAllVehicles } from "@/server/vehicles/vehicle-management-policy";
 
 type QueryActor = {
@@ -40,6 +48,11 @@ const versionSelect = {
   startSoc: true,
   endSoc: true,
   durationMinutes: true,
+  costKind: true,
+  chargingSite: true,
+  qtyEstimated: true,
+  batteryKwh: true,
+  tariffBreakdown: true,
   correctionReason: true,
   createdAt: true,
   createdBy: {
@@ -86,6 +99,11 @@ function mapVersion(
     startSoc: version.startSoc,
     endSoc: version.endSoc,
     durationMinutes: version.durationMinutes,
+    costKind: version.costKind,
+    chargingSite: version.chargingSite,
+    qtyEstimated: version.qtyEstimated,
+    batteryKwh: version.batteryKwh?.toString() ?? null,
+    tariffBreakdown: readBreakdown(version.tariffBreakdown),
     correctionReason: version.correctionReason,
     createdByDisplayName: version.createdBy.displayName,
     createdAt: version.createdAt.toISOString(),
@@ -193,6 +211,14 @@ export async function getVehicleEnergyPageForUser(
         Date.parse(right.createdAt) - Date.parse(left.createdAt),
     );
 
+  const [readings, tariffs] = await Promise.all([
+    loadVehicleReadings(getPrismaClient(), vehicle.id),
+    listTariffs(false),
+  ]);
+  const resets = buildOdometerTimeline(toOdometerInputs(readings))
+    .entries.filter((entry) => entry.startsSegment)
+    .map((entry) => entry.observedAt);
+
   return {
     vehicle: {
       id: vehicle.id,
@@ -205,6 +231,23 @@ export async function getVehicleEnergyPageForUser(
     records,
     fuelSummary: summarizeEnergyRecords(records, "FUEL"),
     chargingSummary: summarizeEnergyRecords(records, "CHARGING"),
+    efficiency: computeEfficiency(
+      vehicle.powertrain,
+      records.map((record) => ({
+        id: record.id,
+        type: record.type,
+        occurredAt: record.currentVersion.occurredAt,
+        createdAt: record.createdAt,
+        odometerKm: record.currentVersion.odometerKm,
+        quantity: record.currentVersion.quantity,
+        isFullTank: record.currentVersion.isFullTank,
+        endSoc: record.currentVersion.endSoc,
+        batteryKwh: record.currentVersion.batteryKwh ?? null,
+        qtyEstimated: record.currentVersion.qtyEstimated ?? false,
+      })),
+      resets,
+    ),
+    tariffs,
   };
 }
 

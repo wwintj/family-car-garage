@@ -82,6 +82,10 @@ enum AuditAction {
   WARRANTY_CLAIM_CHANGED
   SERVICE_COVERAGE_CHANGED
   MODIFICATION_CHANGED
+  ELECTRICITY_TARIFF_CHANGED
+  VEHICLE_EXPENSE_CREATED
+  VEHICLE_EXPENSE_CORRECTED
+  COST_EXPORTED
 }
 
 enum VehiclePowertrain {
@@ -242,6 +246,10 @@ model User {
   createdModVersions                  ModificationProjectVersion[]  @relation("ModificationProjectVersionCreator")
   createdModLinks                     ModificationLink[]            @relation("ModificationLinkCreator")
   voidedModLinks                      ModificationLink[]            @relation("ModificationLinkVoider")
+  createdTariffs                      Tariff[]                      @relation("TariffCreator")
+  createdTariffRates                  TariffRate[]                  @relation("TariffRateCreator")
+  createdExpenses                     VehicleExpense[]              @relation("VehicleExpenseCreator")
+  createdExpVersions                  VehicleExpenseVersion[]       @relation("VehicleExpenseVersionCreator")
 
   @@index([role])
   @@index([status])
@@ -336,6 +344,7 @@ model Vehicle {
   servicePacks   ServicePackage[]
   claims         WarrantyClaim[]
   modProjects    ModificationProject[]
+  expenses       VehicleExpense[]
   partInstalls   PartInstallation[]
   ruleDrafts     RuleDraft[]
   upkeepRules    MaintenanceRule[]
@@ -391,13 +400,21 @@ model EnergyRecordVersion {
   durationMinutes  Int?
   createdByUserId  String        @db.VarChar(30)
   correctionReason String?       @db.VarChar(500)
+  costKind         CostKind      @default(ACTUAL)
+  chargingSite     ChargingSite?
+  qtyEstimated     Boolean       @default(false)
+  batteryKwh       Decimal?      @db.Decimal(10, 3)
+  tariffRateId     String?       @db.VarChar(30)
+  tariffBreakdown  Json?
   createdAt        DateTime      @default(now()) @db.DateTime(3)
   energyRecord     EnergyRecord  @relation(fields: [energyRecordId], references: [id], onDelete: Restrict)
+  tariffRate       TariffRate?   @relation(fields: [tariffRateId], references: [id], onDelete: Restrict)
   createdBy        User          @relation("EnergyRecordVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
 
   @@unique([energyRecordId, versionNumber])
   @@index([energyRecordId, createdAt])
   @@index([occurredAt])
+  @@index([tariffRateId])
   @@index([createdByUserId, createdAt])
 }
 
@@ -733,6 +750,7 @@ model Attachment {
   policyFiles      WarrantyPolicyVersion[]
   packageFiles     ServicePackageVersion[]
   modLinks         ModificationLink[]
+  expenseFiles     VehicleExpenseVersion[]
 
   @@index([vehicleId, status, createdAt])
   @@index([status, createdAt])
@@ -1755,4 +1773,109 @@ model ModificationLink {
   @@index([attachmentId])
   @@index([ruleId])
   @@index([specVersionId])
+}
+
+// ------------------------------------------------------------------ M10 energy finance
+
+/// Energy cost recorded on a fuel / charging version: paid, or estimated (e.g. home charging).
+enum CostKind {
+  ACTUAL
+  ESTIMATED
+}
+
+enum ChargingSite {
+  HOME
+  PUBLIC
+  WORKPLACE
+  OTHER
+}
+
+enum TariffKind {
+  FIXED
+  TIME_OF_USE
+}
+
+enum VehicleExpenseCategory {
+  INSURANCE
+  PARKING
+  TOLL
+  CAR_WASH
+  INSPECTION
+  TAX_FEE
+  FINE
+  ACCESSORY
+  OTHER
+}
+
+/// Household electricity tariff. Name and archive flag may change (audited); never deleted.
+model Tariff {
+  id              String       @id @default(cuid()) @db.VarChar(30)
+  name            String       @db.VarChar(80)
+  notes           String?      @db.VarChar(500)
+  isArchived      Boolean      @default(false)
+  createdByUserId String       @db.VarChar(30)
+  createdAt       DateTime     @default(now()) @db.DateTime(3)
+  createdBy       User         @relation("TariffCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  rates           TariffRate[]
+
+  @@index([isArchived, name])
+}
+
+/// Prices effective from a date. Append-only; the latest row for a date wins (corrections).
+model TariffRate {
+  id              String                @id @default(cuid()) @db.VarChar(30)
+  tariffId        String                @db.VarChar(30)
+  effectiveFrom   DateTime              @db.Date
+  kind            TariffKind
+  fixedPrice      Decimal?              @db.Decimal(8, 4)
+  bands           Json?
+  note            String?               @db.VarChar(300)
+  createdByUserId String                @db.VarChar(30)
+  createdAt       DateTime              @default(now()) @db.DateTime(3)
+  tariff          Tariff                @relation(fields: [tariffId], references: [id], onDelete: Restrict)
+  createdBy       User                  @relation("TariffRateCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  energyVersions  EnergyRecordVersion[]
+
+  @@index([tariffId, effectiveFrom, createdAt])
+}
+
+/// Other vehicle costs (insurance, parking, tolls ...). Header is immutable.
+model VehicleExpense {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String                  @db.VarChar(30)
+  createdByUserId String                  @db.VarChar(30)
+  createdAt       DateTime                @default(now()) @db.DateTime(3)
+  vehicle         Vehicle                 @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User                    @relation("VehicleExpenseCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        VehicleExpenseVersion[]
+
+  @@index([vehicleId, createdAt])
+}
+
+/// Full snapshot per change. Append-only; corrections and voids are super-admin versions.
+model VehicleExpenseVersion {
+  id               String                 @id @default(cuid()) @db.VarChar(30)
+  expenseId        String                 @db.VarChar(30)
+  versionNumber    Int
+  category         VehicleExpenseCategory
+  title            String                 @db.VarChar(120)
+  amount           Decimal?               @db.Decimal(12, 2)
+  paidOn           DateTime?              @db.Date
+  occurredOn       DateTime               @db.Date
+  coverageStart    DateTime?              @db.Date
+  coverageEnd      DateTime?              @db.Date
+  payee            String?                @db.VarChar(120)
+  attachmentId     String?                @db.VarChar(30)
+  notes            String?                @db.Text
+  isVoided         Boolean                @default(false)
+  correctionReason String?                @db.VarChar(500)
+  createdByUserId  String                 @db.VarChar(30)
+  createdAt        DateTime               @default(now()) @db.DateTime(3)
+  expense          VehicleExpense         @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  attachment       Attachment?            @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  createdBy        User                   @relation("VehicleExpenseVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, versionNumber])
+  @@index([occurredOn])
+  @@index([attachmentId])
 }

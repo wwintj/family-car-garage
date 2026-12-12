@@ -9,10 +9,14 @@ export type EnergyRecordErrorCode =
   | "INCOMPATIBLE_TYPE"
   | "TYPE_MISMATCH"
   | "NO_CHANGES"
-  | "VERSION_CONFLICT";
+  | "VERSION_CONFLICT"
+  | "ESTIMATE_INVALID";
 
 export class EnergyRecordError extends Error {
-  constructor(readonly code: EnergyRecordErrorCode) {
+  constructor(
+    readonly code: EnergyRecordErrorCode,
+    readonly detail: string | null = null,
+  ) {
     super("Energy record operation rejected");
     this.name = "EnergyRecordError";
   }

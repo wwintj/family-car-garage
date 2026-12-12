@@ -344,6 +344,17 @@ export function DashboardOverview({
           由能源费用和维修保养总费用组成
         </SummaryCard>
       </section>
+      <p className="text-muted-foreground mt-3 text-sm">
+        口径说明：这里的“总支出”只含加油、充电（含家充估算金额）和维修保养记录金额，
+        按记录发生时间统计；不含零件采购、套餐、保险停车等其他费用。完整的现金口径和消耗口径请看
+        <Link
+          className="text-primary mx-1 hover:underline"
+          href="/dashboard/costs"
+        >
+          费用中心
+        </Link>
+        。
+      </p>
 
       {!hasVehicles ? (
         <section className="border-border bg-surface mt-8 rounded-xl border px-6 py-12 text-center shadow-sm">

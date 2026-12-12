@@ -15,6 +15,11 @@ import {
   lockVehicleRow,
 } from "@/server/db/row-locks";
 
+import {
+  estimateChargingCost,
+  type ChargingEstimate,
+} from "@/server/tariffs/tariff-estimation";
+
 import { EnergyRecordError } from "./energy-record-errors";
 import {
   calculateChangedEnergyFields,
@@ -63,19 +68,26 @@ const versionSnapshotSelect = {
   startSoc: true,
   endSoc: true,
   durationMinutes: true,
+  costKind: true,
+  chargingSite: true,
+  qtyEstimated: true,
+  batteryKwh: true,
+  tariffRateId: true,
 } satisfies Prisma.EnergyRecordVersionSelect;
 
 function toSnapshot(
   input: CreateEnergyRecordInput | CorrectEnergyRecordInput,
   occurredAt: Date,
+  estimate: ChargingEstimate | null = null,
 ): ComparableEnergySnapshot {
+  const charging = input.type === "CHARGING" ? input : null;
   return {
     occurredAt,
     odometerKm:
       input.odometerKm === null ? null : new Prisma.Decimal(input.odometerKm),
     quantity:
       input.quantity === null ? null : new Prisma.Decimal(input.quantity),
-    totalCost: new Prisma.Decimal(input.totalCost),
+    totalCost: new Prisma.Decimal(estimate ? estimate.total : input.totalCost),
     stationName: input.stationName,
     locationName: input.locationName,
     notes: input.notes,
@@ -85,7 +97,29 @@ function toSnapshot(
     startSoc: input.type === "CHARGING" ? input.startSoc : null,
     endSoc: input.type === "CHARGING" ? input.endSoc : null,
     durationMinutes: input.type === "CHARGING" ? input.durationMinutes : null,
+    costKind: charging?.costKind ?? "ACTUAL",
+    chargingSite: charging?.chargingSite ?? null,
+    qtyEstimated: charging?.qtyEstimated ?? false,
+    batteryKwh:
+      charging?.batteryKwh == null
+        ? null
+        : new Prisma.Decimal(charging.batteryKwh),
+    tariffRateId: estimate?.tariffRateId ?? null,
   };
+}
+
+/** Prices a charge from the tariff when the request asks for it (M10). */
+async function chargingEstimate(
+  transaction: TransactionClient,
+  input: CreateEnergyRecordInput | CorrectEnergyRecordInput,
+  occurredAt: Date,
+): Promise<ChargingEstimate | null> {
+  if (input.type !== "CHARGING" || !input.estimate) return null;
+  return estimateChargingCost(transaction, input.estimate, {
+    occurredAt,
+    durationMinutes: input.durationMinutes,
+    quantity: input.quantity,
+  });
 }
 
 function versionCreateData(
@@ -99,6 +133,18 @@ function versionCreateData(
     createdByUserId,
     correctionReason,
   };
+}
+
+/** Overrides from a tariff estimate: the server-computed total and its snapshot. */
+function estimateData(estimate: ChargingEstimate | null) {
+  return estimate
+    ? {
+        totalCost: new Prisma.Decimal(estimate.total),
+        costKind: "ESTIMATED" as const,
+        tariffRateId: estimate.tariffRateId,
+        tariffBreakdown: estimate.lines,
+      }
+    : {};
 }
 
 async function lockAndReadBaseState(
@@ -219,6 +265,7 @@ export async function createEnergyRecord(
       input.type,
     );
     const occurredAt = input.occurredAt ?? new Date();
+    const est = await chargingEstimate(transaction, input, occurredAt);
 
     const record = await transaction.energyRecord.create({
       data: {
@@ -234,6 +281,7 @@ export async function createEnergyRecord(
         energyRecordId: record.id,
         versionNumber: 1,
         ...versionCreateData(input, current.actor.id, null, occurredAt),
+        ...estimateData(est),
       },
     });
     await appendAuditLog(
@@ -246,13 +294,17 @@ export async function createEnergyRecord(
           vehicleId: current.vehicle.id,
           recordType: input.type,
           versionNumber: 1,
+          costKind:
+            input.type === "CHARGING" && (est || input.costKind === "ESTIMATED")
+              ? "ESTIMATED"
+              : "ACTUAL",
         },
         ipAddress: actor.ipAddress,
       },
       transaction,
     );
 
-    return record;
+    return { ...record, estimatedCost: est?.total ?? null };
   });
 }
 
@@ -304,7 +356,12 @@ export async function correctEnergyRecord(
         throw new EnergyRecordError("RECORD_NOT_FOUND");
       }
 
-      const nextSnapshot = toSnapshot(input, input.occurredAt);
+      const estimate = await chargingEstimate(
+        transaction,
+        input,
+        input.occurredAt,
+      );
+      const nextSnapshot = toSnapshot(input, input.occurredAt, estimate);
       const changedFields = calculateChangedEnergyFields(
         latestVersion,
         nextSnapshot,
@@ -326,6 +383,7 @@ export async function correctEnergyRecord(
             input.correctionReason,
             input.occurredAt,
           ),
+          ...estimateData(estimate),
         },
       });
       await appendAuditLog(

@@ -68,5 +68,13 @@ export function energyRecordErrorResponse(error: unknown): NextResponse | null {
       return energyJson({ message: "能源记录类型不能更改" }, 400);
     case "NO_CHANGES":
       return energyJson({ message: "请至少修改一项记录内容" }, 400);
+    case "ESTIMATE_INVALID":
+      return energyJson(
+        {
+          code: "ESTIMATE_INVALID",
+          message: error.detail ?? "无法按电价估算费用",
+        },
+        400,
+      );
   }
 }

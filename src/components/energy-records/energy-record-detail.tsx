@@ -5,6 +5,7 @@ import { ArrowLeft, Pencil } from "lucide-react";
 import Link from "next/link";
 
 import { CorrectEnergyRecordDialog } from "@/components/energy-records/correct-energy-record-dialog";
+import { CHARGING_SITE_LABELS } from "@/components/energy-records/energy-record-form-fields";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { VehicleStatusBadge } from "@/components/vehicles/vehicle-status-badge";
 import {
@@ -89,6 +90,32 @@ function VersionSnapshot({
         version.durationMinutes === null
           ? "未填写"
           : `${version.durationMinutes} 分钟`,
+      ],
+      [
+        "充电地点类型",
+        version.chargingSite
+          ? CHARGING_SITE_LABELS[version.chargingSite]
+          : "未填写",
+      ],
+      [
+        "费用来源",
+        version.costKind === "ESTIMATED"
+          ? version.tariffBreakdown && version.tariffBreakdown.length > 0
+            ? `按电价估算：${version.tariffBreakdown
+                .map(
+                  (line) =>
+                    `${line.name} ${line.kwh} kWh × ${line.price} 元 = ${line.cost} 元`,
+                )
+                .join("；")}`
+            : "估算（手填）"
+          : "实际支付",
+      ],
+      ["充电量来源", version.qtyEstimated ? "估计值" : "读数"],
+      [
+        "电池得到的电量",
+        version.batteryKwh
+          ? `${formatDecimal(version.batteryKwh)} kWh`
+          : "未填写",
       ],
     );
   }

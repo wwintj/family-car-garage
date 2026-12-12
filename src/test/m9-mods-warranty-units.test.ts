@@ -499,8 +499,9 @@ describe("M9 schema and migration", () => {
     const names = readdirSync("prisma/migrations").filter((name) =>
       /^\d/.test(name),
     );
-    expect(names).toHaveLength(15);
-    expect(names.at(-1)).toBe("20261217090000_mods_warranty");
+    // M10 appended energy_finance after mods_warranty.
+    expect(names).toHaveLength(16);
+    expect(names.at(-2)).toBe("20261217090000_mods_warranty");
   });
 
   it("appends five audit actions after the existing 52", () => {

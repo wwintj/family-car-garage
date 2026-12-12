@@ -129,12 +129,82 @@ const chargingFields = {
     .nullable()
     .optional()
     .default(null),
+  // M10: optional, so pre-M10 requests keep their meaning (paid, measured).
+  costKind: z.enum(["ACTUAL", "ESTIMATED"]).optional().default("ACTUAL"),
+  chargingSite: z
+    .enum(["HOME", "PUBLIC", "WORKPLACE", "OTHER"])
+    .nullable()
+    .optional()
+    .default(null),
+  qtyEstimated: z.boolean().optional().default(false),
+  batteryKwh: decimalString({
+    label: "电池得到的电量",
+    integerDigits: 7,
+    scale: 3,
+    allowZero: false,
+  })
+    .nullable()
+    .optional()
+    .default(null),
+  estimate: z
+    .object({
+      tariffId: z.string().trim().min(1).max(30),
+      mode: z.enum(["WINDOW", "BANDS"]),
+      bandKwh: z
+        .array(
+          z
+            .object({
+              name: z.string().trim().min(1).max(20),
+              kwh: decimalString({
+                label: "时段电量",
+                integerDigits: 7,
+                scale: 3,
+                allowZero: true,
+              }),
+            })
+            .strict(),
+        )
+        .max(8)
+        .optional()
+        .default([]),
+    })
+    .strict()
+    .nullable()
+    .optional()
+    .default(null),
 };
 
 function addSocValidation(
-  value: { startSoc: number | null; endSoc: number | null },
+  value: {
+    startSoc: number | null;
+    endSoc: number | null;
+    costKind?: "ACTUAL" | "ESTIMATED";
+    durationMinutes?: number | null;
+    estimate?: { mode: "WINDOW" | "BANDS"; bandKwh: unknown[] } | null;
+  },
   context: z.RefinementCtx,
 ) {
+  if (value.estimate && value.costKind !== "ESTIMATED") {
+    context.addIssue({
+      code: "custom",
+      path: ["costKind"],
+      message: "按电价估算的费用必须标为估算",
+    });
+  }
+  if (value.estimate?.mode === "WINDOW" && !value.durationMinutes) {
+    context.addIssue({
+      code: "custom",
+      path: ["durationMinutes"],
+      message: "按时间估算需要填写充电时长",
+    });
+  }
+  if (value.estimate?.mode === "BANDS" && value.estimate.bandKwh.length === 0) {
+    context.addIssue({
+      code: "custom",
+      path: ["estimate"],
+      message: "按时段估算需要填写各时段电量",
+    });
+  }
   if (
     value.startSoc !== null &&
     value.endSoc !== null &&

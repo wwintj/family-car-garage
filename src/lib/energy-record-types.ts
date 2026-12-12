@@ -1,4 +1,10 @@
+import type { EfficiencyResult } from "@/lib/energy-efficiency";
+import type { EstimateLine } from "@/lib/tariff-estimate";
+import type { TariffDto } from "@/lib/tariff-types";
 import type { VehiclePowertrain, VehicleStatus } from "@/lib/vehicle-types";
+
+export type CostKindName = "ACTUAL" | "ESTIMATED";
+export type ChargingSiteName = "HOME" | "PUBLIC" | "WORKPLACE" | "OTHER";
 
 export type EnergyRecordType = "FUEL" | "CHARGING";
 export type ChargingMode = "AC" | "DC";
@@ -29,6 +35,12 @@ export type EnergyRecordVersionDto = {
   startSoc: number | null;
   endSoc: number | null;
   durationMinutes: number | null;
+  /** M10 fields (always set by the queries; optional for older callers). */
+  costKind?: CostKindName;
+  chargingSite?: ChargingSiteName | null;
+  qtyEstimated?: boolean;
+  batteryKwh?: string | null;
+  tariffBreakdown?: EstimateLine[];
   correctionReason: string | null;
   createdByDisplayName: string;
   createdAt: string;
@@ -55,6 +67,10 @@ export type VehicleEnergyPageDto = {
   records: EnergyRecordListItemDto[];
   fuelSummary: EnergySummaryDto;
   chargingSummary: EnergySummaryDto;
+  /** M10: consumption intervals, computed on read. */
+  efficiency?: EfficiencyResult;
+  /** M10: tariffs for estimating home charging. */
+  tariffs?: TariffDto[];
 };
 
 export type EnergyRecordDetailDto = {

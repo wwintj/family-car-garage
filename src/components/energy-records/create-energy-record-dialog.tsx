@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { useToast } from "@/components/ui/toast-provider";
 import type { EnergyRecordType } from "@/lib/energy-record-types";
+import type { TariffDto } from "@/lib/tariff-types";
 import type { VehiclePowertrain } from "@/lib/vehicle-types";
 
 export function CreateEnergyRecordDialog({
@@ -22,10 +23,12 @@ export function CreateEnergyRecordDialog({
   powertrain,
   open,
   onOpenChange,
+  tariffs = [],
 }: {
   type: EnergyRecordType;
   vehicleId: string;
   powertrain: VehiclePowertrain;
+  tariffs?: readonly TariffDto[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -124,6 +127,7 @@ export function CreateEnergyRecordDialog({
           mode="create"
           onChange={setForm}
           powertrain={powertrain}
+          tariffs={type === "CHARGING" ? tariffs : []}
           type={type}
         />
       </form>

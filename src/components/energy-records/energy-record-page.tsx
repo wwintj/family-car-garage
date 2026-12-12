@@ -5,6 +5,7 @@ import { ArrowLeft, BatteryCharging, CircleGauge, Fuel } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+import { EnergyEfficiencySection } from "@/components/energy-records/energy-efficiency-section";
 import {
   CreateChargingRecordDialog,
   CreateFuelRecordDialog,
@@ -168,6 +169,10 @@ export function EnergyRecordPage({
         ) : null}
       </div>
 
+      {data.efficiency ? (
+        <EnergyEfficiencySection efficiency={data.efficiency} />
+      ) : null}
+
       <section aria-labelledby="energy-record-list" className="mt-8">
         <h2
           className="text-foreground text-lg font-semibold"
@@ -293,6 +298,12 @@ export function EnergyRecordPage({
                           <dt className="text-muted-foreground">总费用</dt>
                           <dd className="text-foreground mt-1">
                             {formatCny(version.totalCost)}
+                            {version.costKind === "ESTIMATED" ? (
+                              <span className="text-muted-foreground text-xs">
+                                {" "}
+                                估算
+                              </span>
+                            ) : null}
                           </dd>
                         </div>
                         <div>
@@ -342,6 +353,7 @@ export function EnergyRecordPage({
           }}
           open
           powertrain={vehicle.powertrain}
+          tariffs={data.tariffs ?? []}
           vehicleId={vehicle.id}
         />
       ) : null}

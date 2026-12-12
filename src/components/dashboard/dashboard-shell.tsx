@@ -14,6 +14,7 @@ import {
   Menu,
   Package,
   Users,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -71,6 +72,12 @@ const NAVIGATION = [
     href: "/dashboard/parts",
     label: "零件库存",
     icon: Package,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+  },
+  {
+    href: "/dashboard/costs",
+    label: "费用中心",
+    icon: Wallet,
     roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
   },
   {

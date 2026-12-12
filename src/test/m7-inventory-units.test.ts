@@ -341,7 +341,7 @@ describe("M7 schema and migration", () => {
     }
     expect(
       readdirSync("prisma/migrations").filter((name) => /^\d/.test(name)),
-    ).toHaveLength(15); // M8 and M9 appended work_orders and mods_warranty
+    ).toHaveLength(16); // M8–M10 appended work_orders, mods_warranty, energy_finance
   });
 
   it("appends eight audit actions after the existing 41", () => {

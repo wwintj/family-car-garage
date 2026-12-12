@@ -58,6 +58,12 @@ export type ComparableEnergySnapshot = {
   startSoc: number | null;
   endSoc: number | null;
   durationMinutes: number | null;
+  /** M10 fields; absent means the pre-M10 defaults. */
+  costKind?: "ACTUAL" | "ESTIMATED";
+  chargingSite?: "HOME" | "PUBLIC" | "WORKPLACE" | "OTHER" | null;
+  qtyEstimated?: boolean;
+  batteryKwh?: Prisma.Decimal | null;
+  tariffRateId?: string | null;
 };
 
 const BUSINESS_FIELDS = [
@@ -74,15 +80,28 @@ const BUSINESS_FIELDS = [
   "startSoc",
   "endSoc",
   "durationMinutes",
+  "costKind",
+  "chargingSite",
+  "qtyEstimated",
+  "batteryKwh",
+  "tariffRateId",
 ] as const satisfies readonly (keyof ComparableEnergySnapshot)[];
+
+const M10_DEFAULTS: Partial<ComparableEnergySnapshot> = {
+  costKind: "ACTUAL",
+  chargingSite: null,
+  qtyEstimated: false,
+  batteryKwh: null,
+  tariffRateId: null,
+};
 
 export function calculateChangedEnergyFields(
   previous: ComparableEnergySnapshot,
   next: ComparableEnergySnapshot,
 ): string[] {
   return BUSINESS_FIELDS.filter((field) => {
-    const previousValue = previous[field];
-    const nextValue = next[field];
+    const previousValue = previous[field] ?? M10_DEFAULTS[field] ?? null;
+    const nextValue = next[field] ?? M10_DEFAULTS[field] ?? null;
 
     if (
       previousValue instanceof Prisma.Decimal &&
