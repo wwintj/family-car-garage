@@ -2,7 +2,7 @@ import "server-only";
 
 import { Prisma } from "@/generated/prisma/client";
 import { redactSensitiveText } from "@/lib/ai-redaction";
-import type { AiTaskName } from "@/lib/ai-tasks";
+import { AI_TASK_DEFINITIONS, type AiTaskName } from "@/lib/ai-tasks";
 import { getPrismaClient } from "@/server/db/prisma";
 
 import {
@@ -53,6 +53,8 @@ export type AiGatewayDeps = {
   transport?: HttpTransport;
   now?: () => Date;
   env?: NodeJS.ProcessEnv;
+  /** Task-specific instructions; must keep treating user content as untrusted. */
+  systemPrompt?: string;
 };
 
 export type AiChatResult = {
@@ -305,7 +307,7 @@ export async function runAiChat(
 
   const redaction = redactSensitiveText(prompt);
   const messages: ChatMessage[] = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: options.systemPrompt ?? SYSTEM_PROMPT },
     { role: "user", content: redaction.text },
   ];
   const inputTokenEstimate = estimateInputTokens(
@@ -351,6 +353,9 @@ export async function runAiChat(
         model: model.modelId,
         messages,
         maxOutputTokens: model.maxOutputTokens,
+        ...(AI_TASK_DEFINITIONS[task].requires.includes("json")
+          ? { responseFormat: "json" as const }
+          : {}),
       });
       const hasUsage =
         result.inputTokens !== null && result.outputTokens !== null;

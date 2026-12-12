@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Bot,
+  BookOpen,
   CarFront,
   CircleGauge,
   Cpu,
@@ -47,6 +48,12 @@ const NAVIGATION = [
     href: "/dashboard/vehicles",
     label: "车辆管理",
     icon: CarFront,
+    roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
+  },
+  {
+    href: "/dashboard/knowledge",
+    label: "资料检索",
+    icon: BookOpen,
     roles: ["SUPER_ADMIN", "FAMILY_ADMIN", "MEMBER"],
   },
   {

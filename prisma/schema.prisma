@@ -53,6 +53,13 @@ enum AuditAction {
   AI_PROVIDER_CHANGED
   AI_MODEL_CHANGED
   AI_ROUTE_CHANGED
+  ATTACHMENT_UPLOADED
+  ATTACHMENT_DOWNLOADED
+  ATTACHMENT_ARCHIVED
+  DOCUMENT_CHANGED
+  DOCUMENT_VERSION_ADDED
+  RULE_DRAFT_CHANGED
+  RULE_DRAFT_REVIEWED
 }
 
 enum VehiclePowertrain {
@@ -172,6 +179,12 @@ model User {
   createdVehicleObservationVersions   VehicleObservationVersion[]   @relation("VehicleObservationVersionCreator")
   updatedAiSettings                   AiSetting[]                   @relation("AiSettingUpdater")
   aiUsages                            AiUsage[]                     @relation("AiUsageUser")
+  uploadedAttachments                 Attachment[]                  @relation("AttachmentUploader")
+  archivedAttachments                 Attachment[]                  @relation("AttachmentArchiver")
+  createdDocuments                    Document[]                    @relation("DocumentCreator")
+  createdDocumentVersions             DocumentVersion[]             @relation("DocumentVersionCreator")
+  createdRuleDrafts                   RuleDraft[]                   @relation("RuleDraftCreator")
+  reviewedRuleDrafts                  RuleDraft[]                   @relation("RuleDraftReviewer")
 
   @@index([role])
   @@index([status])
@@ -256,6 +269,9 @@ model Vehicle {
   serviceRecords ServiceRecord[]
   specifications VehicleSpecification[]
   observations   VehicleObservation[]
+  attachments    Attachment[]
+  documents      Document[]
+  ruleDrafts     RuleDraft[]
 
   @@index([status])
   @@index([brand, model])
@@ -564,4 +580,189 @@ model AiUsage {
   @@index([periodMonth, status])
   @@index([userId, periodMonth])
   @@index([userId, status])
+}
+
+// M4: private attachments and knowledge base. Every attachment and document
+// belongs to exactly one vehicle and follows that vehicle's ACL.
+
+enum AttachmentStatus {
+  PENDING
+  ACTIVE
+  FAILED
+  ARCHIVED
+}
+
+enum DocumentCategory {
+  OWNER_MANUAL
+  MAINTENANCE_MANUAL
+  WARRANTY
+  TECHNICAL_BULLETIN
+  PARTS_CATALOG
+  OTHER
+}
+
+enum DocumentTrustLevel {
+  OFFICIAL
+  THIRD_PARTY
+  USER_EXPERIENCE
+}
+
+enum DocumentParseStatus {
+  PENDING
+  PARSED
+  FAILED
+  UNSUPPORTED
+}
+
+enum RuleDraftAction {
+  REPLACE
+  INSPECT
+  OTHER
+}
+
+enum RuleDraftOrigin {
+  MANUAL
+  AI
+}
+
+enum RuleDraftStatus {
+  PENDING_REVIEW
+  CONFIRMED
+  REJECTED
+}
+
+model Attachment {
+  id               String            @id @default(cuid()) @db.VarChar(30)
+  vehicleId        String            @db.VarChar(30)
+  uploadedByUserId String            @db.VarChar(30)
+  storageKey       String            @unique @db.Char(32)
+  originalName     String            @db.VarChar(200)
+  mimeType         String            @db.VarChar(100)
+  sizeBytes        Int
+  sha256           String            @db.Char(64)
+  status           AttachmentStatus  @default(PENDING)
+  createdAt        DateTime          @default(now()) @db.DateTime(3)
+  activatedAt      DateTime?         @db.DateTime(3)
+  archivedAt       DateTime?         @db.DateTime(3)
+  archivedByUserId String?           @db.VarChar(30)
+  vehicle          Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  uploadedBy       User              @relation("AttachmentUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  archivedBy       User?             @relation("AttachmentArchiver", fields: [archivedByUserId], references: [id], onDelete: Restrict)
+  documentVersions DocumentVersion[]
+
+  @@index([vehicleId, status, createdAt])
+  @@index([status, createdAt])
+  @@index([uploadedByUserId, createdAt])
+}
+
+model Document {
+  id              String             @id @default(cuid()) @db.VarChar(30)
+  vehicleId       String             @db.VarChar(30)
+  title           String             @db.VarChar(200)
+  category        DocumentCategory
+  trustLevel      DocumentTrustLevel
+  region          String?            @db.VarChar(60)
+  applicability   String?            @db.VarChar(500)
+  officialUrl     String?            @db.VarChar(500)
+  notes           String?            @db.Text
+  isArchived      Boolean            @default(false)
+  createdByUserId String             @db.VarChar(30)
+  createdAt       DateTime           @default(now()) @db.DateTime(3)
+  updatedAt       DateTime           @updatedAt @db.DateTime(3)
+  vehicle         Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdBy       User               @relation("DocumentCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  versions        DocumentVersion[]
+
+  @@index([vehicleId, isArchived])
+}
+
+model DocumentVersion {
+  id               String              @id @default(cuid()) @db.VarChar(30)
+  documentId       String              @db.VarChar(30)
+  versionNumber    Int
+  versionLabel     String?             @db.VarChar(100)
+  publishedOn      DateTime?           @db.Date
+  retrievedOn      DateTime?           @db.Date
+  confirmedOn      DateTime?           @db.Date
+  attachmentId     String              @db.VarChar(30)
+  parseStatus      DocumentParseStatus @default(PENDING)
+  pageCount        Int?
+  chunkCount       Int                 @default(0)
+  parseError       String?             @db.VarChar(60)
+  parsedAt         DateTime?           @db.DateTime(3)
+  createdByUserId  String              @db.VarChar(30)
+  createdAt        DateTime            @default(now()) @db.DateTime(3)
+  document         Document            @relation(fields: [documentId], references: [id], onDelete: Restrict)
+  attachment       Attachment          @relation(fields: [attachmentId], references: [id], onDelete: Restrict)
+  createdBy        User                @relation("DocumentVersionCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  chunks           DocumentChunk[]
+  ruleDrafts       RuleDraft[]
+  sourceReferences SourceReference[]
+
+  @@unique([documentId, versionNumber])
+  @@index([attachmentId])
+}
+
+model DocumentChunk {
+  id               String            @id @default(cuid()) @db.VarChar(30)
+  versionId        String            @db.VarChar(30)
+  ordinal          Int
+  pageNumber       Int?
+  sectionTitle     String?           @db.VarChar(200)
+  charStart        Int
+  charEnd          Int
+  text             String            @db.Text
+  version          DocumentVersion   @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  sourceReferences SourceReference[]
+
+  @@unique([versionId, ordinal])
+  @@index([versionId, pageNumber])
+  @@fulltext([text])
+}
+
+model RuleDraft {
+  id                  String            @id @default(cuid()) @db.VarChar(30)
+  vehicleId           String            @db.VarChar(30)
+  documentVersionId   String?           @db.VarChar(30)
+  itemName            String            @db.VarChar(100)
+  action              RuleDraftAction
+  firstIntervalKm     Int?
+  firstIntervalMonths Int?
+  intervalKm          Int?
+  intervalMonths      Int?
+  condition           String?           @db.VarChar(500)
+  notes               String?           @db.VarChar(1000)
+  origin              RuleDraftOrigin
+  status              RuleDraftStatus   @default(PENDING_REVIEW)
+  createdByUserId     String            @db.VarChar(30)
+  createdAt           DateTime          @default(now()) @db.DateTime(3)
+  updatedAt           DateTime          @updatedAt @db.DateTime(3)
+  reviewedByUserId    String?           @db.VarChar(30)
+  reviewedAt          DateTime?         @db.DateTime(3)
+  reviewNote          String?           @db.VarChar(500)
+  vehicle             Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  documentVersion     DocumentVersion?  @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+  createdBy           User              @relation("RuleDraftCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  reviewedBy          User?             @relation("RuleDraftReviewer", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+  sourceReferences    SourceReference[]
+
+  @@index([vehicleId, status])
+  @@index([documentVersionId])
+}
+
+model SourceReference {
+  id                String          @id @default(cuid()) @db.VarChar(30)
+  ruleDraftId       String          @db.VarChar(30)
+  documentVersionId String          @db.VarChar(30)
+  chunkId           String?         @db.VarChar(30)
+  pageNumber        Int?
+  excerpt           String?         @db.VarChar(300)
+  createdAt         DateTime        @default(now()) @db.DateTime(3)
+  ruleDraft         RuleDraft       @relation(fields: [ruleDraftId], references: [id], onDelete: Restrict)
+  documentVersion   DocumentVersion @relation(fields: [documentVersionId], references: [id], onDelete: Restrict)
+  chunk             DocumentChunk?  @relation(fields: [chunkId], references: [id], onDelete: Restrict)
+
+  @@index([ruleDraftId])
+  @@index([documentVersionId])
+  @@index([chunkId])
 }

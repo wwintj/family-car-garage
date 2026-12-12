@@ -5,3 +5,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 confirmModulesPurge: false
+# pdfjs-dist is used for server-side text extraction only; its native
+# rendering backend is not needed.
+ignoredOptionalDependencies:
+  - "@napi-rs/canvas"

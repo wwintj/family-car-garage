@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   ArrowLeft,
   BatteryCharging,
+  BookOpen,
   ClipboardList,
   Gauge,
   KeyRound,
@@ -208,6 +209,24 @@ export function VehicleDetail({
           >
             <ClipboardList aria-hidden="true" className="size-4" />
             技术档案
+          </Link>
+        </div>
+      </section>
+
+      <section className="border-border bg-surface mt-8 rounded-xl border p-5 shadow-sm sm:p-7">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-foreground text-lg font-semibold">资料</h2>
+            <p className="text-muted-foreground mt-1 text-sm">
+              手册、保养资料、私有附件和保养规则草稿。
+            </p>
+          </div>
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/vehicles/${vehicle.id}/documents`}
+          >
+            <BookOpen aria-hidden="true" className="size-4" />
+            资料
           </Link>
         </div>
       </section>
