@@ -10,8 +10,8 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                          |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                        |
 | 分支 / 基线 | `m8-work-orders`，基于 `main` @ `d372a73`（M7 已本地合并入 main；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M8 已完成，待用户验收并同意本地提交（不推送）；M9 等用户批准**                                |
-| 未提交变更  | M8 全部改动（见 `docs/m8-report.md` 第 2 节）                                                   |
+| 当前里程碑  | **M8 已完成并本地提交 `da8e8b7`（分支 `m8-work-orders`，未推送）；M9 等用户批准**               |
+| 未提交变更  | 无                                                                                              |
 
 ## 里程碑进度
 
@@ -25,10 +25,10 @@
 | M5     | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`     |
 | M6     | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`       |
 | M7     | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md` |
-| M8     | 已完成，未提交（分支 `m8-work-orders`）               | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`     |
+| M8     | 已完成，已本地提交 `da8e8b7`（分支 `m8-work-orders`） | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`     |
 | M9–M14 | 未开始                                                | 不可越级                                                             |
 
-## M8 已完成（2026-12-12，未提交）
+## M8 已完成（2026-12-12，已本地提交 `da8e8b7`）
 
 - 工单草稿（解决 C2）：JSON 内容宽松保存（64 KB、各类 30 行），`revision` 乐观并发（409），有车辆权限者可协作编辑，放弃限创建人或超管。
 - 一次事务（READ COMMITTED，锁顺序 会话 → 用户 → 车辆 → 授权 → 草稿 → 零件按 ID → 批次）写入维修记录 v1、工单信息 v1（编号、工时、工时费）、明细、M7 领用（可同时安装）、M5 保养完成、附件关联、审计；任何失败整体回滚，草稿仍可编辑；重复提交回放原记录。
@@ -150,6 +150,6 @@
 
 ## 下一步
 
-1. M8 等用户验收；同意后在 `m8-work-orders` 本地提交（先 `git restore next-env.d.ts`），不推送。开始 M9 前先把它本地合并回 main，再开新分支。
+1. M8 已按用户同意本地提交 `da8e8b7`（未推送）；开始 M9 前先把 `m8-work-orders` 本地合并回 main，再开新分支。
 2. 未经用户明确授权不开始 M9。
 3. 真实厂商 AI 实测、真实手册解析实测，需要用户另行授权和独立测试配置。

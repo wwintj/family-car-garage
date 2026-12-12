@@ -11,7 +11,7 @@
 
 ## 当前里程碑
 
-- **M8（维修工单联动）已完成，分支 `m8-work-orders`（基于含 M7 的 main `d372a73`），尚未提交，等待用户验收与同意本地提交（不推送）。** 未经用户明确授权不得进入 M9。M0–M7 已本地提交并合并入 main，均未推送。
+- **M8（维修工单联动）已完成并本地提交 `da8e8b7`（分支 `m8-work-orders`，基于含 M7 的 main `d372a73`，未推送、未合并入 main）。** 未经用户明确授权不得进入 M9。M0–M7 已本地提交并合并入 main，均未推送。
 - 工单提交是一次事务：要在同一事务里复用既有写入，用已加锁的内部函数（`issueLocked`、`reverseLocked`、`createEventLocked`、`writeServiceItemLocked`、`versionCreateData`），不要复制逻辑。MySQL 不允许 CHECK 引用带外键动作的列（3823），这类规则写在 Trigger 里。每追加一个迁移，M6、M7 测试里的迁移目录计数都要加 1（报告为改动的既有测试）。
 - 库存只能通过 `InventoryOperation` + `InventoryMovement` 改变（只追加，批次 `onHand` 有 CHECK）；数量 / 金额只用 `src/lib/inventory-math.ts` 的 BigInt 精确计算，不用浮点；`tsconfig` 目标低于 ES2020，不能写 `0n` 字面量，用 `BigInt(0)`。写操作带提交编号幂等，锁顺序 会话 → 用户 → 车辆 → 零件 → 批次。
 - 提醒只从 M5 计划推导（`src/lib/maintenance-reminders.ts`），后台任务靠数据库租约 + 唯一索引防重复；服务器组件不要从 `"use client"` 文件导入常量（只会拿到引用，有测试）。
