@@ -2,16 +2,16 @@
 
 > 新会话恢复：先读 `CLAUDE.md` 与本文件，再执行 `git status` 与 `git log -1` 核对，不重复开发。
 
-## 当前状态（2026-12-13 Asia/Shanghai 更新，M11）
+## 当前状态（2026-12-13 Asia/Shanghai 更新，M12）
 
 | 项目        | 值                                                                                            |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | 执行环境    | 用户本机 Mac（Apple M4，arm64）                                                               |
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                        |
-| 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（均未推送）                      |
-| 分支 / 基线 | `m11-copilot`，基于 `main` @ `329b2cf`（M10 已本地合并入 main；`origin/main` 仍为 `b8e6b13`） |
-| 当前里程碑  | **M11 开发与验证完成，等待用户验收和同意提交；M12 未授权**                                    |
-| 未提交变更  | M11 全部改动（见 `docs/m11-report.md` 第 2 节）                                               |
+| 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（M0–M12 已推送到 `origin/main`） |
+| 分支 / 基线 | `main`（M12 已合并；`m12-integrations` 与 main 相同）                                         |
+| 当前里程碑  | **M12 已完成，用户已验收，已提交并推送；M13 等待用户明确开始**                                |
+| 未提交变更  | 无                                                                                            |
 
 ## 里程碑进度
 
@@ -28,10 +28,23 @@
 | M8      | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main     | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`      |
 | M9      | 已完成，已本地提交 `c06f3b3`、`7cc97c1` 并合并入 main     | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`    |
 | M10     | 已完成，已本地提交 `20bd96d`（分支 `m10-energy-finance`） | 设计：`docs/m10-energy-finance-design.md`；报告：`docs/m10-report.md` |
-| M11     | 已完成，已本地提交 `16ee59d`（分支 `m11-copilot`）        | 设计：`docs/m11-copilot-design.md`；报告：`docs/m11-report.md`        |
-| M12–M14 | 未开始                                                    | 不可越级                                                              |
+| M11     | 已完成，已本地提交 `16ee59d`、`a9cd4c9` 并合并入 main     | 设计：`docs/m11-copilot-design.md`；报告：`docs/m11-report.md`        |
+| M12     | 已完成，已本地提交 `d9e1dd3` 并合并入 main，已推送        | 设计：`docs/m12-integrations-design.md`；报告：`docs/m12-report.md`   |
+| M13–M14 | 未开始                                                    | 不可越级                                                              |
 
-## M11 已完成（2026-12-13，用户已验收，已本地提交 `16ee59d`）
+## M12 已完成（2026-12-13，用户已验收，已提交 `d9e1dd3` 并推送）
+
+- 通知渠道（`/dashboard/notifications/channels`，每人只管自己的，最多 10 个）：Bark、企业微信群机器人、通用 Webhook（HMAC 签名，密钥只显示一次）、浏览器推送（RFC 8291 / 8292，`node:crypto` 实现）。目标用独立的 `NOTIFY_MASTER_KEY` 加密保存；外发默认只有通用文字，逐渠道“显示详情”；从不发 VIN、车牌、金额、备注。
+- 发送队列：`pnpm notifications:deliver`（或超管 `POST /api/admin/notification-jobs`）只转发渠道创建后 7 天内的站内通知；发送前重查账号、渠道、车辆权限；1m/5m/30m/2h/6h 重试、6 次失败终止、连续 10 次失败暂停、推送 404/410 停用；数据库租约 `notification-delivery`。出站复用 M3 安全出站，本地接收服务需 `NOTIFY_LOCAL_ENDPOINT_ALLOWLIST`。
+- 质保 / 套餐到期提醒（V5）：30/7/0 天，在 M6 提醒任务同一车辆事务里复用 `planReminderSync`；ICS 下载（无订阅链接）。
+- PWA：manifest、图标、`public/sw.js` 只缓存 `/_next/static/` 与 `/offline.html`；退出时停用本设备推送、退订、清缓存，退出接口返回 `Clear-Site-Data: "cache"`。
+- 电商分享文字本地识别（不联网）填入采购表单；能源 / 维修详情高德搜索链接（无 Key，`MAP_PROVIDER=none` 关闭）。
+- 新迁移 `20261220090000_notify_channels`（3 表、7 CHECK、新建 9 + 重建 1 Trigger、5 审计动作，`Notification.reminderId` 改可空并新增 `expiryId`）；无新依赖（只加 2 个脚本命令）。改了 6 个既有测试（M6 服务测试的假数据库补 3 张表；M6、M7、M9、M10、M11 迁移计数 17→18 及位置）。
+- 门禁全过（80 文件 / 1128 用例）；M12 端到端 96/96；升级路径 21/21、无漂移；回归与同日旧代码结果相同（M6 / M9 / M10 旧脚本写死日期等）；M11 全新库 104/104；浏览器桌面 / 手机通过，Service Worker 用本机 Chrome 无头实测。真实 Bark / 企业微信 / 推送服务未验证。
+- 用户决定：同意提交并推送（M0–M12 推送到 `origin/main`）；邮件渠道、ICS 订阅以后再说。生产需配置定时发送任务和 `NOTIFY_MASTER_KEY`（部署事项，未改服务器）。
+- 下一步：M13，需用户明确开始。
+
+## M11 已完成（2026-12-13，用户已验收，已本地提交 `16ee59d`、`a9cd4c9`，已合并入 main）
 
 - Copilot（`/dashboard/ai`）：规划（≤4 个调用）→ 服务器校验并执行 7 个白名单只读工具 → 回答；每次另做一次资料检索。车辆只以代号 V1… 交给模型，只列当前用户可见的车辆；未知工具、多余参数、未知代号被拒并显示。只保留真实来源的引用，链接由服务器生成；回答按纯文本显示。
 - AI 草稿（`/dashboard/ai/drafts`）：文字（`DRAFT_GENERATION`）或图片（`VISION_OCR`，需勾选同意，PNG / JPEG / WebP ≤ 4 MB、本车附件）生成加油充电、其他费用、零件采购、维修工单草稿；宽松解析并给出核对提示，忽略模型给的 ID。确认时用手工录入同一 schema 校验并调用原服务函数；原子领取防重复，“确认中”10 分钟后可重试，采购编号由草稿派生可回放。
