@@ -133,3 +133,34 @@ export type CorrectVehicleObservationInput = z.infer<
 export type PatchVehicleObservationInput = z.infer<
   typeof patchVehicleObservationSchema
 >;
+
+/** M14: readings parsed from an OBD app's CSV log in the browser. */
+export const OBD_IMPORT_LIMIT = 200;
+
+const importedReadingSchema = z
+  .object({
+    observedAt: readingFields.observedAt,
+    odometerKm: readingFields.odometerKm,
+    fuelLevelPercent: readingFields.fuelLevelPercent,
+    socPercent: readingFields.socPercent,
+    rangeKm: readingFields.rangeKm,
+  })
+  .strict()
+  .transform((value) => ({
+    ...value,
+    isOdometerReset: false,
+    rollbackConfirmed: false,
+    notes: null,
+  }))
+  .superRefine(refineReading);
+
+export const importVehicleObservationsSchema = z
+  .object({
+    readings: z
+      .array(importedReadingSchema)
+      .min(1, "没有可导入的读数")
+      .max(OBD_IMPORT_LIMIT, `一次最多导入 ${OBD_IMPORT_LIMIT} 条读数`),
+  })
+  .strict();
+
+export type ImportedObservationInput = z.infer<typeof importedReadingSchema>;

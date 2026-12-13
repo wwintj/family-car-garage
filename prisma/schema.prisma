@@ -95,6 +95,7 @@ enum AuditAction {
   NOTIFY_CHANNEL_DISABLED
   NOTIFY_CHANNEL_TESTED
   CALENDAR_EXPORTED
+  VEHICLE_OBSERVATIONS_IMPORTED
 }
 
 enum VehiclePowertrain {
@@ -157,6 +158,7 @@ enum VehicleSpecConfirmation {
 
 enum VehicleObservationSource {
   MANUAL
+  OBD_IMPORT
 }
 
 enum AiProviderProtocol {

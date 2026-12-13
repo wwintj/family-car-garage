@@ -501,8 +501,8 @@ describe("M9 schema and migration", () => {
     );
     // M10 appended energy_finance after mods_warranty, M11 copilot, M12
     // notify_channels.
-    expect(names).toHaveLength(18);
-    expect(names.at(-4)).toBe("20261217090000_mods_warranty");
+    expect(names).toHaveLength(19);
+    expect(names.at(-5)).toBe("20261217090000_mods_warranty");
   });
 
   it("appends five audit actions after the existing 52", () => {

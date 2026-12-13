@@ -1,7 +1,12 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { AuditAction, Prisma } from "@/generated/prisma/client";
-import { checkOdometerRollback } from "@/lib/odometer-timeline";
+import {
+  checkOdometerRollback,
+  type OdometerReadingInput,
+} from "@/lib/odometer-timeline";
 import {
   canRecordFuelLevel,
   canRecordSoc,
@@ -29,6 +34,7 @@ import {
 } from "./vehicle-observation-readings";
 import type {
   CreateVehicleObservationInput,
+  ImportedObservationInput,
   PatchVehicleObservationInput,
 } from "./vehicle-observation-validation";
 
@@ -203,51 +209,62 @@ function mapVersionConflict(error: unknown): never {
   throw error;
 }
 
+/** Locks the actor and vehicle and checks the actor may add readings. */
+async function lockForCreate(
+  transaction: TransactionClient,
+  actor: VehicleObservationActorSnapshot,
+  vehicleId: string,
+) {
+  const current = await lockAndReadBaseState(transaction, actor, vehicleId);
+  let hasVehicleAccess = current.actor.role === "SUPER_ADMIN";
+
+  if (!hasVehicleAccess) {
+    await lockVehicleAccessRow(
+      transaction,
+      current.vehicle.id,
+      current.actor.id,
+    );
+    const access = await transaction.vehicleAccess.findUnique({
+      where: {
+        vehicleId_userId: {
+          vehicleId: current.vehicle.id,
+          userId: current.actor.id,
+        },
+      },
+      select: { id: true },
+    });
+
+    if (!access) {
+      throw new VehicleObservationError("VEHICLE_NOT_FOUND");
+    }
+
+    hasVehicleAccess = true;
+  }
+
+  if (current.vehicle.status !== "ACTIVE") {
+    throw new VehicleObservationError("VEHICLE_ARCHIVED");
+  }
+
+  if (
+    !canCreateVehicleObservation(
+      current.actor,
+      current.vehicle,
+      hasVehicleAccess,
+    )
+  ) {
+    throw new VehicleObservationError("FORBIDDEN");
+  }
+
+  return current;
+}
+
 export async function createVehicleObservation(
   actor: ObservationMutationContext,
   vehicleId: string,
   input: CreateVehicleObservationInput,
 ) {
   return getPrismaClient().$transaction(async (transaction) => {
-    const current = await lockAndReadBaseState(transaction, actor, vehicleId);
-    let hasVehicleAccess = current.actor.role === "SUPER_ADMIN";
-
-    if (!hasVehicleAccess) {
-      await lockVehicleAccessRow(
-        transaction,
-        current.vehicle.id,
-        current.actor.id,
-      );
-      const access = await transaction.vehicleAccess.findUnique({
-        where: {
-          vehicleId_userId: {
-            vehicleId: current.vehicle.id,
-            userId: current.actor.id,
-          },
-        },
-        select: { id: true },
-      });
-
-      if (!access) {
-        throw new VehicleObservationError("VEHICLE_NOT_FOUND");
-      }
-
-      hasVehicleAccess = true;
-    }
-
-    if (current.vehicle.status !== "ACTIVE") {
-      throw new VehicleObservationError("VEHICLE_ARCHIVED");
-    }
-
-    if (
-      !canCreateVehicleObservation(
-        current.actor,
-        current.vehicle,
-        hasVehicleAccess,
-      )
-    ) {
-      throw new VehicleObservationError("FORBIDDEN");
-    }
+    const current = await lockForCreate(transaction, actor, vehicleId);
 
     requireCompatibleFields(current.vehicle.powertrain, input);
 
@@ -440,4 +457,168 @@ export async function patchVehicleObservation(
   } catch (error) {
     mapVersionConflict(error);
   }
+}
+
+export type ObservationImportSkipReason = "ROLLBACK" | "INCOMPATIBLE_FIELD";
+
+export type ObservationImportResult = {
+  created: number;
+  duplicates: number;
+  skipped: { observedAt: string; reason: ObservationImportSkipReason }[];
+};
+
+/**
+ * Content key for an imported reading, so importing the same log twice
+ * does not create the same reading twice (unique per vehicle).
+ */
+export function obdImportKey(input: ImportedObservationInput): string {
+  const content = [
+    input.observedAt.toISOString(),
+    input.odometerKm ?? "",
+    input.fuelLevelPercent ?? "",
+    input.socPercent ?? "",
+    input.rangeKm ?? "",
+  ].join("|");
+
+  return `obd:${createHash("sha256").update(content).digest("hex")}`;
+}
+
+/**
+ * M14: imports readings from an OBD app's log as source OBD_IMPORT. Uses the
+ * same locks, access check, validation and rollback rule as a manual reading,
+ * in one transaction. A reading that would roll the odometer back is never
+ * confirmed automatically: it is skipped and reported.
+ */
+export async function importVehicleObservations(
+  actor: ObservationMutationContext,
+  vehicleId: string,
+  inputs: readonly ImportedObservationInput[],
+): Promise<ObservationImportResult> {
+  return getPrismaClient().$transaction(
+    async (transaction) => {
+      const current = await lockForCreate(transaction, actor, vehicleId);
+      const keyed = inputs
+        .map((input) => ({ input, key: obdImportKey(input) }))
+        .sort(
+          (a, b) => a.input.observedAt.getTime() - b.input.observedAt.getTime(),
+        );
+      const existingKeys = new Set(
+        (
+          await transaction.vehicleObservation.findMany({
+            where: {
+              vehicleId: current.vehicle.id,
+              externalKey: { in: keyed.map((item) => item.key) },
+            },
+            select: { externalKey: true },
+          })
+        ).map((item) => item.externalKey),
+      );
+      const timeline: OdometerReadingInput[] = toOdometerInputs(
+        await loadVehicleReadings(transaction, current.vehicle.id),
+      );
+      const result: ObservationImportResult = {
+        created: 0,
+        duplicates: 0,
+        skipped: [],
+      };
+
+      for (const { input, key } of keyed) {
+        if (existingKeys.has(key)) {
+          result.duplicates += 1;
+          continue;
+        }
+
+        existingKeys.add(key);
+
+        if (
+          (input.fuelLevelPercent !== null &&
+            !canRecordFuelLevel(current.vehicle.powertrain)) ||
+          (input.socPercent !== null &&
+            !canRecordSoc(current.vehicle.powertrain))
+        ) {
+          result.skipped.push({
+            observedAt: input.observedAt.toISOString(),
+            reason: "INCOMPATIBLE_FIELD",
+          });
+          continue;
+        }
+
+        const createdAt = new Date().toISOString();
+
+        if (input.odometerKm !== null) {
+          const check = checkOdometerRollback(timeline, {
+            id: `import:${key}`,
+            source: "MANUAL",
+            observedAt: input.observedAt.toISOString(),
+            odometerKm: input.odometerKm,
+            createdAt,
+            isOdometerReset: false,
+          });
+
+          if (check.previous || check.next) {
+            result.skipped.push({
+              observedAt: input.observedAt.toISOString(),
+              reason: "ROLLBACK",
+            });
+            continue;
+          }
+        }
+
+        const observation = await transaction.vehicleObservation.create({
+          data: {
+            vehicleId: current.vehicle.id,
+            source: "OBD_IMPORT",
+            externalKey: key,
+            createdByUserId: current.actor.id,
+          },
+          select: { id: true },
+        });
+
+        await transaction.vehicleObservationVersion.create({
+          data: {
+            observationId: observation.id,
+            versionNumber: 1,
+            ...versionData(input, NO_ROLLBACK),
+            isVoided: false,
+            correctionReason: null,
+            createdByUserId: current.actor.id,
+          },
+        });
+
+        if (input.odometerKm !== null) {
+          timeline.push({
+            id: `observation:${observation.id}`,
+            source: "MANUAL",
+            observedAt: input.observedAt.toISOString(),
+            odometerKm: input.odometerKm,
+            createdAt,
+            isOdometerReset: false,
+          });
+        }
+
+        result.created += 1;
+      }
+
+      await appendAuditLog(
+        {
+          actorUserId: current.actor.id,
+          action: AuditAction.VEHICLE_OBSERVATIONS_IMPORTED,
+          targetType: "Vehicle",
+          targetId: current.vehicle.id,
+          metadata: {
+            source: "OBD_IMPORT",
+            submitted: inputs.length,
+            created: result.created,
+            duplicates: result.duplicates,
+            skipped: result.skipped.length,
+          },
+          ipAddress: actor.ipAddress,
+        },
+        transaction,
+      );
+
+      return result;
+    },
+    { timeout: 30_000 },
+  );
 }

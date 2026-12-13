@@ -827,8 +827,8 @@ describe("M10 schema and migration", () => {
       /^\d/.test(name),
     );
     // M11 appended copilot after energy_finance, M12 notify_channels.
-    expect(names).toHaveLength(18);
-    expect(names.at(-3)).toBe("20261218090000_energy_finance");
+    expect(names).toHaveLength(19);
+    expect(names.at(-4)).toBe("20261218090000_energy_finance");
   });
 
   it("appends four audit actions after the existing 57", () => {

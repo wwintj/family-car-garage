@@ -2,38 +2,47 @@
 
 > 新会话恢复：先读 `CLAUDE.md` 与本文件，再执行 `git status` 与 `git log -1` 核对，不重复开发。
 
-## 当前状态（2026-12-13 Asia/Shanghai 更新，M13）
+## 当前状态（2026-12-13 Asia/Shanghai 更新，M14）
 
 | 项目        | 值                                                                                            |
 | ----------- | --------------------------------------------------------------------------------------------- |
 | 执行环境    | 用户本机 Mac（Apple M4，arm64）                                                               |
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                        |
-| 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（M0–M12 已推送到 `origin/main`） |
-| 分支 / 基线 | `m13-security-deploy`（基于 main @ `ac6ebea`）                                                |
-| 当前里程碑  | **M13 完成，用户同意后已本地提交（含依赖升级）；未推送、未部署**                              |
+| 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（M0–M13 已推送到 `origin/main`） |
+| 分支 / 基线 | `m14-optional-integrations`（基于 `main` @ `6039f96`）                                        |
+| 当前里程碑  | **M14 完成，用户已验收并本地提交（未推送、未部署）**                                          |
 | 未提交变更  | 无                                                                                            |
 
 ## 里程碑进度
 
-| 阶段 | 状态                                                      | 说明                                                                  |
-| ---- | --------------------------------------------------------- | --------------------------------------------------------------------- |
-| M0   | 已完成，已本地提交 `72e8833`                              | 报告：`docs/m0-baseline-report.md`                                    |
-| M1   | 已完成，已本地提交 `ff79270` 并合并入 main                | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`               |
-| M2   | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main     | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`          |
-| M3   | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main     | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`               |
-| M4   | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main     | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`        |
-| M5   | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main     | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`      |
-| M6   | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main     | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`        |
-| M7   | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main     | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md`  |
-| M8   | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main     | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`      |
-| M9   | 已完成，已本地提交 `c06f3b3`、`7cc97c1` 并合并入 main     | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`    |
-| M10  | 已完成，已本地提交 `20bd96d`（分支 `m10-energy-finance`） | 设计：`docs/m10-energy-finance-design.md`；报告：`docs/m10-report.md` |
-| M11  | 已完成，已本地提交 `16ee59d`、`a9cd4c9` 并合并入 main     | 设计：`docs/m11-copilot-design.md`；报告：`docs/m11-report.md`        |
-| M12  | 已完成，已本地提交 `d9e1dd3` 并合并入 main，已推送        | 设计：`docs/m12-integrations-design.md`；报告：`docs/m12-report.md`   |
-| M13  | 开发完成，等待验收（未提交）                              | 设计：`docs/m13-release-design.md`；报告：`docs/m13-report.md`        |
-| M14  | 未开始                                                    | 不可越级                                                              |
+| 阶段 | 状态                                                      | 说明                                                                         |
+| ---- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| M0   | 已完成，已本地提交 `72e8833`                              | 报告：`docs/m0-baseline-report.md`                                           |
+| M1   | 已完成，已本地提交 `ff79270` 并合并入 main                | 设计：`docs/m1-ui-design.md`；报告：`docs/m1-report.md`                      |
+| M2   | 已完成，已本地提交 `f6f0906`、`d437de2` 并合并入 main     | 设计：`docs/m2-vehicle-design.md`；报告：`docs/m2-report.md`                 |
+| M3   | 已完成，已本地提交 `de21d72`、`5339927` 并合并入 main     | 设计：`docs/m3-ai-design.md`；报告：`docs/m3-report.md`                      |
+| M4   | 已完成，已本地提交 `54ee381`、`02a7aa0` 并合并入 main     | 设计：`docs/m4-knowledge-design.md`；报告：`docs/m4-report.md`               |
+| M5   | 已完成，已本地提交 `21525ab`、`5372cef` 并合并入 main     | 设计：`docs/m5-maintenance-design.md`；报告：`docs/m5-report.md`             |
+| M6   | 已完成，已本地提交 `c483c09`、`fce5125` 并合并入 main     | 设计：`docs/m6-reminders-design.md`；报告：`docs/m6-report.md`               |
+| M7   | 已完成，已本地提交 `8e1bfe0`、`d372a73` 并合并入 main     | 设计：`docs/m7-parts-inventory-design.md`；报告：`docs/m7-report.md`         |
+| M8   | 已完成，已本地提交 `da8e8b7`、`4dcc1f7` 并合并入 main     | 设计：`docs/m8-work-orders-design.md`；报告：`docs/m8-report.md`             |
+| M9   | 已完成，已本地提交 `c06f3b3`、`7cc97c1` 并合并入 main     | 设计：`docs/m9-mods-warranty-design.md`；报告：`docs/m9-report.md`           |
+| M10  | 已完成，已本地提交 `20bd96d`（分支 `m10-energy-finance`） | 设计：`docs/m10-energy-finance-design.md`；报告：`docs/m10-report.md`        |
+| M11  | 已完成，已本地提交 `16ee59d`、`a9cd4c9` 并合并入 main     | 设计：`docs/m11-copilot-design.md`；报告：`docs/m11-report.md`               |
+| M12  | 已完成，已本地提交 `d9e1dd3` 并合并入 main，已推送        | 设计：`docs/m12-integrations-design.md`；报告：`docs/m12-report.md`          |
+| M13  | 已完成，已提交 `56c9232`、`6039f96` 并合并入 main，已推送 | 设计：`docs/m13-release-design.md`；报告：`docs/m13-report.md`               |
+| M14  | 已完成，已本地提交（分支 `m14-optional-integrations`）    | 设计：`docs/m14-optional-integrations-design.md`；报告：`docs/m14-report.md` |
 
-## M13 已完成（2026-12-13，用户回复“可以，不能有漏洞”，已本地提交，未推送）
+## M14 已完成（2026-12-13，用户已验收，已本地提交，未推送）
+
+- 用户说“开始”后进入 M14（路线图：可选品牌 API / 只读 OBD / 快捷指令，按实际兼容性，不阻塞发布）。不含部署。
+- 品牌接口：宝马 CarData 需车主门户授权且未见中国开放说明，五菱无个人开放接口；非官方逆向库违反规范。只写文档，不写联网代码。
+- OBD：浏览器内解析 OBD App 导出的 CSV（`src/lib/obd-import.ts`），`POST /api/vehicles/<id>/observations/import` 一次事务写入，来源 `OBD_IMPORT`、内容去重键、倒退行跳过不自动确认、审计只记条数。
+- 快捷指令：`/dashboard/vehicles/<id>/odometer?new=OBSERVATION&odometer=…` 预填表单（`resolveObservationPrefill`），不自动保存，不新增令牌。
+- 迁移：追加 `20261221090000_obd_import`（两个枚举各加一值）；M6、M7、M9–M12 测试的迁移计数 18 → 19。
+- 测试：82 文件 / 1277 用例；M14 端到端 28/28；M0–M13 回归与 M13 时一致；浏览器桌面 + 手机 375 通过。详见 `docs/m14-report.md`。
+
+## M13 已完成（2026-12-13，用户已验收，已提交并推送 `ac6ebea..6039f96`）
 
 - 用户说“开始”后进入 M13。没有部署，没有连接生产服务器或生产数据库。
 - R2：`DB_RSA_PUBLIC_KEY_PATH`（推荐）或 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`（仅本机数据库），`src/server/db/connection-auth.ts`；MySQL 重启实测修复。
@@ -42,7 +51,7 @@
 - 恢复演练发现：84 个 Trigger 正文以分号结尾，普通 `mysqldump` 备份无法用 `mysql` 恢复（1064）；备份工具已修正并校验。恢复后 70 张表 `CHECKSUM TABLE` 一致、附件哈希一致、应用正常。
 - 依赖：按用户要求在当前大版本内升级（next 16.5.1、mariadb 3.5.5、zod 4.6.7、Prisma 7.10.1 等，间接依赖用 `pnpm-workspace.yaml` 的 `overrides`）；`pnpm audit` 全部 0 漏洞；全部测试、回归、恢复演练重跑通过。
 - 门禁全过（81 文件 / 1252 用例）；M13 端到端 8/8；回归见报告；无新迁移、无新依赖、未改既有测试。
-- 下一步：是否推送由用户决定；M14 未授权。
+- 用户回复“可以，继续”后推送。下一步：M14 需用户明确开始。
 
 ## M12 已完成（2026-12-13，用户已验收，已提交 `d9e1dd3` 并推送）
 
@@ -174,7 +183,7 @@
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm lint`         | 通过                                                                                                                                            |
 | `pnpm typecheck`    | 通过                                                                                                                                            |
-| `pnpm test`         | 81 文件 / 1252 用例通过，0 跳过（M13 后）                                                                                                       |
+| `pnpm test`         | 82 文件 / 1277 用例通过，0 跳过（M14 后）                                                                                                       |
 | `pnpm format:check` | 通过                                                                                                                                            |
 | `pnpm build`        | 通过                                                                                                                                            |
 | 隔离 DB 端到端冒烟  | 41/41 + M2 33/33 + M3 43/43 + M4 89/89 + M5 61/61 + M6 59/59 + M7 104/104 + M8 98/98 + M9 137/137 + M10 79/79 + M11 104/104（手工脚本，未入库） |
@@ -209,7 +218,10 @@
 | P8    | M11 只用本地假模型验证，真实模型识别 / 回答质量未验证          | 需用户另行授权和测试 Key                               |
 | P10   | Copilot 与草稿的数据库读取只有真实 MySQL 端到端                | 与 R4 一起评估                                         |
 
-| S3 | 依赖高危漏洞（next、mariadb、zod 等） | 等用户决定是否在当前大版本内升级 |
+| S3 | 依赖高危漏洞（next、mariadb、zod 等） | **M13 已升级**，`pnpm audit` 0 个漏洞 |
+| O1 | M14 OBD 导入未用真实 OBD App 导出文件实测 | 用户有真实文件时试导入 |
+| O3 | 不支持英文月份时间格式（如 13-Dec-2026） | 计入“时间无法识别”，需要时再加 |
+| O5 | 快捷指令需要 Safari 已登录，不能后台静默记录 | 后台记录需个人令牌（新登录通道），待用户决定 |
 | D2 | 主密钥不在数据库备份里 | 手册要求离线另存 |
 | D3 | 备份只在本机 | 手册建议复制到另一台机器 |
 
@@ -219,5 +231,5 @@
 
 ## 下一步
 
-1. M13 已本地提交；是否推送由用户决定。
-2. M14 未经用户明确授权不开始；任何部署都需要用户另行批准。
+1. M14 已本地提交（分支 `m14-optional-integrations`）；合并入 main 和推送需用户另行同意。
+2. M14 是路线图最后一个里程碑；任何部署都需要用户另行批准。

@@ -10,6 +10,7 @@ import {
   ObservationDialog,
   VoidObservationDialog,
 } from "@/components/vehicle-observations/observation-dialog";
+import { ObservationIntakeTools } from "@/components/vehicle-observations/observation-intake-tools";
 import { VehicleStatusBadge } from "@/components/vehicles/vehicle-status-badge";
 import {
   formatDecimal,
@@ -22,6 +23,7 @@ import {
   type VehicleObservationPageDto,
   type VehicleStatusEntryDto,
 } from "@/lib/vehicle-observation-types";
+import type { ObservationPrefill } from "@/lib/quick-add";
 import { cn } from "@/lib/utils";
 
 function SummaryCard({
@@ -200,10 +202,12 @@ export function VehicleObservationPage({
   data,
   canCorrect,
   initialCreate = false,
+  prefill,
 }: {
   data: VehicleObservationPageDto;
   canCorrect: boolean;
   initialCreate?: boolean;
+  prefill?: ObservationPrefill;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -340,6 +344,13 @@ export function VehicleObservationPage({
         )}
       </section>
 
+      {canAdd ? (
+        <ObservationIntakeTools
+          powertrain={vehicle.powertrain}
+          vehicleId={vehicle.id}
+        />
+      ) : null}
+
       {data.voided.length > 0 ? (
         <details className="mt-8">
           <summary className="text-muted-foreground cursor-pointer text-sm">
@@ -361,6 +372,7 @@ export function VehicleObservationPage({
 
       {isCreateOpen ? (
         <ObservationDialog
+          initialValues={prefill}
           onOpenChange={setIsCreateOpen}
           open
           powertrain={vehicle.powertrain}

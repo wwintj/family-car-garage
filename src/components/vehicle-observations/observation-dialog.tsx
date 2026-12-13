@@ -104,11 +104,19 @@ export function ObservationDialog({
   vehicleId,
   powertrain,
   entry,
+  initialValues,
   open,
   onOpenChange,
 }: {
   vehicleId: string;
   powertrain: VehiclePowertrain;
+  /** Prefill for a new reading, e.g. from an iOS Shortcut link. */
+  initialValues?: Partial<
+    Pick<
+      ObservationFormState,
+      "odometerKm" | "fuelLevelPercent" | "socPercent" | "rangeKm"
+    >
+  >;
   /** When set, the dialog corrects this manual observation. */
   entry?: VehicleStatusEntryDto;
   open: boolean;
@@ -119,7 +127,7 @@ export function ObservationDialog({
   const idPrefix = useId();
   const isCorrection = entry !== undefined;
   const [form, setForm] = useState(() =>
-    entry ? formFromEntry(entry) : emptyForm(),
+    entry ? formFromEntry(entry) : { ...emptyForm(), ...initialValues },
   );
   const [error, setError] = useState<string | null>(null);
   const [rollback, setRollback] = useState<OdometerRollbackDetailDto | null>(

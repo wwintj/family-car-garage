@@ -452,8 +452,8 @@ describe("M11 schema and migration", () => {
       /^\d/.test(name),
     );
     // M12 appended notify_channels after copilot.
-    expect(names).toHaveLength(18);
-    expect(names.at(-2)).toBe("20261219090000_copilot");
+    expect(names).toHaveLength(19);
+    expect(names.at(-3)).toBe("20261219090000_copilot");
   });
 
   it("appends four audit actions after the existing 61", () => {

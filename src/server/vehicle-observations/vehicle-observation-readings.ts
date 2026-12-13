@@ -81,6 +81,7 @@ export async function loadVehicleReadings(
       where: { vehicleId },
       select: {
         id: true,
+        source: true,
         createdAt: true,
         versions: {
           select: observationVersionSelect,
@@ -140,7 +141,7 @@ export async function loadVehicleReadings(
         id: `observation:${observation.id}`,
         source: "MANUAL",
         sourceId: observation.id,
-        sourceLabel: "手动",
+        sourceLabel: observation.source === "OBD_IMPORT" ? "OBD 导入" : "手动",
         href: null,
         observedAt: latest.observedAt.toISOString(),
         odometerKm: formatOdometer(latest.odometerKm),

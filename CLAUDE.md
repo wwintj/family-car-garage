@@ -11,7 +11,8 @@
 
 ## 当前里程碑
 
-- **M13（安全 / 备份恢复 / 部署准备）已完成，用户同意后已本地提交（分支 `m13-security-deploy`，含依赖升级），未推送。** M0–M12 已推送到 `origin/main`（以后推送仍需用户每次同意，不强推）。未经用户明确授权不得进入 M14；部署需用户另行批准。邮件渠道和 ICS 订阅链接用户决定以后再说。
+- **M14（可选扩展：只读 OBD 记录导入、iOS 快捷指令预填）用户已验收，已本地提交（未推送）。** 分支 `m14-optional-integrations`（基于 main @ `6039f96`）。M13 已推送（`ac6ebea..6039f96`）。以后推送仍需用户每次同意，不强推；部署需用户另行批准。邮件渠道和 ICS 订阅链接用户决定以后再说。
+- M14：OBD 解析是浏览器内纯函数 `src/lib/obd-import.ts`；导入接口 `/api/vehicles/<id>/observations/import` 复用读数的加锁和权限（`lockForCreate`）、手工录入的校验和倒退规则，倒退行只跳过不自动确认，来源 `OBD_IMPORT`（时间线里仍按 MANUAL 参与里程计算，标签“OBD 导入”）。快捷指令只预填表单（`resolveObservationPrefill`），不新增令牌或登录通道。品牌 API 没有合法可用的个人接口，不写联网代码，不用非官方逆向库。
 - M13：运维命令 `pnpm backup:create / backup:verify / backup:restore`、`pnpm deploy:preflight`，逻辑在 `src/server/ops/`；部署步骤见 `docs/deployment-runbook.md`。普通 `mysqldump` 备份无法恢复（Trigger 正文结尾分号），必须用 `backup:create`。安全头在 `src/lib/security-headers.ts`，页面 CSP 不加到 `/api/`（会覆盖附件下载的沙箱 CSP）；页面不得加载外部脚本 / 样式 / 连接（CSP 只允许同源）。新增 API 路由必须用鉴权外壳或 `require…ActorSnapshot`（有逐路由结构测试）。
 - M12：通知渠道在 `src/server/notify/`（外壳 `withNotifyRoute`，接口 `/api/notification-channels`、`/api/admin/notification-jobs`）。渠道目标用 `NOTIFY_MASTER_KEY`（不是 AI 的主密钥）加密，DTO、审计、投递表都不含目标和消息文字；外发默认通用文字。发送前必须重查账号、渠道、车辆权限。出站只走 M3 的 `secure-http`（二进制正文用 `binaryBody`）。到期提醒在 `src/server/reminders/expiry-reminders.ts`，在 M6 每车事务里调用；`reminder-job.ts` 仍不得出现 vin / licensePlate / notes 字样。`public/sw.js` 只能缓存 `/_next/static/` 和 `/offline.html`（有测试）。内置浏览器面板不支持 Service Worker，需用本机 Chrome 无头模式实测。
 - M11：Copilot 与 AI 草稿在 `src/server/copilot/`（接口 `/api/copilot`、`/api/ai-drafts`，外壳 `withCopilotRoute`）。`src/server/ai/` 是纯网关层，不得依赖业务领域；`/api/ai/` 下只放 `withAiRoute` 路由，`/api/vehicles/` 不得依赖 AI 层（M3–M5 有测试）。Copilot 只有白名单只读工具，车辆以代号 V1… 交给模型；草稿确认必须复用手工录入的 schema 和服务函数，不另写写入逻辑。图片只走 `VISION_OCR` 且需用户勾选同意。

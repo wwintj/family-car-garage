@@ -975,8 +975,8 @@ describe("M12 schema and migration", () => {
     const names = readdirSync("prisma/migrations").filter((name) =>
       /^\d/.test(name),
     );
-    expect(names).toHaveLength(18);
-    expect(names.at(-1)).toBe("20261220090000_notify_channels");
+    expect(names).toHaveLength(19);
+    expect(names.at(-2)).toBe("20261220090000_notify_channels");
   });
 
   it("appends five audit actions after the existing 65", () => {

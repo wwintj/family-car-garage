@@ -120,3 +120,68 @@ export function resolveObservationQuickAdd(
     firstValue(value) === OBSERVATION_QUICK_ADD_VALUE
   );
 }
+
+/** Query parameters an iOS Shortcut may add to prefill the reading form. */
+export const OBSERVATION_PREFILL_PARAMS = {
+  odometerKm: "odometer",
+  fuelLevelPercent: "fuel",
+  socPercent: "soc",
+  rangeKm: "range",
+} as const;
+
+export type ObservationPrefill = Partial<
+  Record<keyof typeof OBSERVATION_PREFILL_PARAMS, string>
+>;
+
+function integerInRange(value: string, max: number): string | undefined {
+  if (!/^\d{1,4}$/.test(value)) {
+    return undefined;
+  }
+  const parsed = Number(value);
+  return parsed <= max ? String(parsed) : undefined;
+}
+
+/**
+ * M14: reads prefill values from the URL (for example from an iOS Shortcut).
+ * Only fills the form; nothing is saved until the user presses save, and the
+ * save still goes through the normal API, validation and audit. Values that
+ * are not well formed are ignored.
+ */
+export function resolveObservationPrefill(
+  searchParams: Record<string, string | string[] | undefined>,
+  vehicle: { powertrain: VehiclePowertrain },
+): ObservationPrefill {
+  const read = (name: string) => firstValue(searchParams[name])?.trim() ?? "";
+  const prefill: ObservationPrefill = {};
+  const odometer = read(OBSERVATION_PREFILL_PARAMS.odometerKm);
+
+  if (/^\d{1,9}(?:\.\d)?$/.test(odometer)) {
+    prefill.odometerKm = odometer.replace(/^0+(?=\d)/, "");
+  }
+
+  if (isEnergyTypeCompatibleWithPowertrain(vehicle.powertrain, "FUEL")) {
+    const fuel = integerInRange(
+      read(OBSERVATION_PREFILL_PARAMS.fuelLevelPercent),
+      100,
+    );
+    if (fuel !== undefined) prefill.fuelLevelPercent = fuel;
+  }
+
+  if (isEnergyTypeCompatibleWithPowertrain(vehicle.powertrain, "CHARGING")) {
+    const soc = integerInRange(
+      read(OBSERVATION_PREFILL_PARAMS.socPercent),
+      100,
+    );
+    if (soc !== undefined) prefill.socPercent = soc;
+  }
+
+  const range = integerInRange(read(OBSERVATION_PREFILL_PARAMS.rangeKm), 5_000);
+  if (range !== undefined) prefill.rangeKm = range;
+
+  return prefill;
+}
+
+/** The link an iOS Shortcut opens; "{里程}" marks where the input goes. */
+export function observationShortcutPath(vehicleId: string): string {
+  return `/dashboard/vehicles/${encodeURIComponent(vehicleId)}/odometer?${QUICK_ADD_PARAM}=${OBSERVATION_QUICK_ADD_VALUE}&${OBSERVATION_PREFILL_PARAMS.odometerKm}=`;
+}
