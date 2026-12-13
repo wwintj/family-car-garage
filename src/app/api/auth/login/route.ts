@@ -9,6 +9,8 @@ import { appendAuditLog } from "@/server/auth/audit";
 import { getAuthenticatedRedirect } from "@/server/auth/authenticated-redirect";
 import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/server/auth/password";
 import {
+  ipFailureWindowStart,
+  ipIsThrottled,
   resetLoginState,
   transitionLoginFailure,
 } from "@/server/auth/login-state";
@@ -54,6 +56,28 @@ export async function POST(request: NextRequest) {
   }
 
   const context = getRequestContext(request);
+
+  // M13: refuse an IP that keeps failing, before any password is checked.
+  if (context.ipAddress) {
+    try {
+      const recentFailures = await getPrismaClient().loginAttempt.count({
+        where: {
+          ipAddress: context.ipAddress,
+          success: false,
+          createdAt: { gte: ipFailureWindowStart(new Date()) },
+        },
+      });
+      if (ipIsThrottled(recentFailures)) {
+        return jsonResponse(
+          { message: "登录尝试次数过多，请 15 分钟后再试" },
+          429,
+        );
+      }
+    } catch {
+      console.error("Login throttle check failed");
+    }
+  }
+
   let rawBody: unknown;
 
   try {

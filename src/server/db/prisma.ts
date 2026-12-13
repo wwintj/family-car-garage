@@ -4,9 +4,13 @@ import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 
 import { Prisma, PrismaClient } from "@/generated/prisma/client";
 import { getServerEnv } from "@/lib/env";
+import { databaseAuthOptions } from "@/server/db/connection-auth";
 import { getOrCreateSingleton } from "@/server/db/lazy-singleton";
 
-type MariaDbConnectionConfig = ConstructorParameters<typeof PrismaMariaDb>[0];
+type MariaDbConnectionConfig = Exclude<
+  ConstructorParameters<typeof PrismaMariaDb>[0],
+  string
+>;
 
 function decodeUrlComponent(value: string, fieldName: string): string {
   try {
@@ -90,9 +94,18 @@ const auditLogImmutabilityExtension = Prisma.defineExtension({
 
 function createPrismaClient() {
   const env = getServerEnv();
-  const adapter = new PrismaMariaDb(
-    parseDatabaseUrl(env.DATABASE_URL, env.DB_CONNECTION_LIMIT),
+  const connection = parseDatabaseUrl(
+    env.DATABASE_URL,
+    env.DB_CONNECTION_LIMIT,
   );
+  const adapter = new PrismaMariaDb({
+    ...connection,
+    ...databaseAuthOptions({
+      host: connection.host ?? "",
+      rsaPublicKeyPath: env.DB_RSA_PUBLIC_KEY_PATH,
+      allowPublicKeyRetrieval: env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL === "true",
+    }),
+  });
 
   return new PrismaClient({ adapter }).$extends(
     auditLogImmutabilityExtension,

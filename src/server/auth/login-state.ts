@@ -1,5 +1,7 @@
 import {
   LOGIN_FAILURE_LIMIT,
+  LOGIN_IP_FAILURE_LIMIT,
+  LOGIN_IP_WINDOW_MINUTES,
   LOGIN_LOCK_MINUTES,
 } from "@/server/auth/constants";
 
@@ -39,4 +41,14 @@ export function resetLoginState(): LoginStateSnapshot {
     failedLoginCount: 0,
     lockedUntil: null,
   };
+}
+
+/** M13: start of the window in which an IP's failed logins are counted. */
+export function ipFailureWindowStart(now: Date): Date {
+  return new Date(now.getTime() - LOGIN_IP_WINDOW_MINUTES * 60 * 1_000);
+}
+
+/** M13: an IP is refused once it reached the failure limit in the window. */
+export function ipIsThrottled(recentFailures: number): boolean {
+  return recentFailures >= LOGIN_IP_FAILURE_LIMIT;
 }

@@ -103,6 +103,9 @@ const serverEnvBaseSchema = z.object({
     .min(1, "DATABASE_URL is required")
     .startsWith("mysql://", "DATABASE_URL must use the mysql:// protocol"),
   DB_CONNECTION_LIMIT: z.coerce.number().int().min(1).max(20).default(5),
+  // M13 (R2): see src/server/db/connection-auth.ts.
+  DB_RSA_PUBLIC_KEY_PATH: optionalString,
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: z.enum(["true", "false"]).default("false"),
   SESSION_COOKIE_NAME: z.literal("fcg_session").default("fcg_session"),
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
   UPLOAD_BASE_DIR: z.string().min(1, "UPLOAD_BASE_DIR is required"),

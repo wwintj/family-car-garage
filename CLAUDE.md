@@ -11,7 +11,8 @@
 
 ## 当前里程碑
 
-- **M12（电商导入 / 地图 / PWA / 通知渠道）已完成，用户已验收，提交 `d9e1dd3` 已合并入 main。** M0–M12 经用户同意已推送到 `origin/main`（以后推送仍需用户每次同意，不强推）。未经用户明确授权不得进入 M13。邮件渠道和 ICS 订阅链接用户决定以后再说。
+- **M13（安全 / 备份恢复 / 部署准备）开发完成，等待用户验收，未提交（分支 `m13-security-deploy`）。** M0–M12 已推送到 `origin/main`（以后推送仍需用户每次同意，不强推）。未经用户明确授权不得进入 M14；部署需用户另行批准。邮件渠道和 ICS 订阅链接用户决定以后再说。
+- M13：运维命令 `pnpm backup:create / backup:verify / backup:restore`、`pnpm deploy:preflight`，逻辑在 `src/server/ops/`；部署步骤见 `docs/deployment-runbook.md`。普通 `mysqldump` 备份无法恢复（Trigger 正文结尾分号），必须用 `backup:create`。安全头在 `src/lib/security-headers.ts`，页面 CSP 不加到 `/api/`（会覆盖附件下载的沙箱 CSP）；页面不得加载外部脚本 / 样式 / 连接（CSP 只允许同源）。新增 API 路由必须用鉴权外壳或 `require…ActorSnapshot`（有逐路由结构测试）。
 - M12：通知渠道在 `src/server/notify/`（外壳 `withNotifyRoute`，接口 `/api/notification-channels`、`/api/admin/notification-jobs`）。渠道目标用 `NOTIFY_MASTER_KEY`（不是 AI 的主密钥）加密，DTO、审计、投递表都不含目标和消息文字；外发默认通用文字。发送前必须重查账号、渠道、车辆权限。出站只走 M3 的 `secure-http`（二进制正文用 `binaryBody`）。到期提醒在 `src/server/reminders/expiry-reminders.ts`，在 M6 每车事务里调用；`reminder-job.ts` 仍不得出现 vin / licensePlate / notes 字样。`public/sw.js` 只能缓存 `/_next/static/` 和 `/offline.html`（有测试）。内置浏览器面板不支持 Service Worker，需用本机 Chrome 无头模式实测。
 - M11：Copilot 与 AI 草稿在 `src/server/copilot/`（接口 `/api/copilot`、`/api/ai-drafts`，外壳 `withCopilotRoute`）。`src/server/ai/` 是纯网关层，不得依赖业务领域；`/api/ai/` 下只放 `withAiRoute` 路由，`/api/vehicles/` 不得依赖 AI 层（M3–M5 有测试）。Copilot 只有白名单只读工具，车辆以代号 V1… 交给模型；草稿确认必须复用手工录入的 schema 和服务函数，不另写写入逻辑。图片只走 `VISION_OCR` 且需用户勾选同意。
 - M10：费用汇总在 `src/server/costs/`（读取时现算，现金 / 消耗两种口径，纯函数 `src/lib/cost-report.ts`，按分精确平摊）；电价、其他费用写入在 `src/server/tariffs/`、`src/server/expenses/`，共用 `src/server/finance/`（`withFinanceRoute`、`lockFinanceActor`）。家充估算由服务器重算，在 `versionCreateData` 之后用 `estimateData` 覆盖金额并存快照；新 DTO 字段可选以兼容旧调用。能耗是纯函数 `src/lib/energy-efficiency.ts`。估算和未知金额永远单列，不当实际、不当 0。Prisma 7 漂移检查：`pnpm prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script`（`--from-url` 已移除）。
@@ -70,9 +71,9 @@ M0 使用的方法：
 1. 用 Homebrew `mysql@8.4` 在临时目录 `--initialize-insecure` 初始化，以 `--port=3317 --bind-address=127.0.0.1 --log-bin-trust-function-creators=1` 启动。
 2. 建测试库和随机密码的专用测试账号；在 shell 中导出与 `.env.example` 同名的变量（`DATABASE_URL` 指向 3317，`UPLOAD_BASE_DIR` 等指向临时目录，`APP_URL=http://localhost:<端口>`），不写入仓库。
 3. `pnpm prisma migrate deploy` → `pnpm admin:bootstrap`（交互式，可用 `expect` 驱动）→ `pnpm exec next dev --port <端口>`。
-4. MySQL 重启后要先用 `mysql` 客户端以测试账号登录一次，否则应用请求会因认证缓存为空而 503（风险 R2）。
+4. MySQL 重启后应用请求会因认证缓存为空而 503（风险 R2）：设置 `DB_RSA_PUBLIC_KEY_PATH=<数据目录>/public_key.pem`（M13），或先用 `mysql` 客户端以测试账号登录一次。
 5. 结束后停止临时实例并删除数据目录。
 
 ## 已知问题
 
-见 `docs/m0-baseline-report.md` 第 5 节与 `docs/development-status.md`（R1、R2、D1、R3、R4）。
+见 `docs/m0-baseline-report.md` 第 5 节与 `docs/development-status.md`（R1、R3、R4、S3 依赖漏洞等；R2 已在 M13 修复）。
