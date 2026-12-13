@@ -20,6 +20,8 @@ export type SecureHttpRequest = {
   method: "GET" | "POST";
   headers: Record<string, string>;
   body?: string;
+  /** M12: binary body (Web Push); used instead of `body` when set. */
+  binaryBody?: Buffer;
   timeoutMs: number;
   maxResponseBytes?: number;
   /** Injectable resolver for tests; defaults to the system resolver. */
@@ -117,6 +119,7 @@ export const secureHttpRequest: HttpTransport = (request) =>
     }
 
     const maxBytes = request.maxResponseBytes ?? DEFAULT_MAX_RESPONSE_BYTES;
+    const payload = request.binaryBody ?? request.body;
     const client = url.protocol === "https:" ? https : http;
     let settled = false;
 
@@ -135,9 +138,9 @@ export const secureHttpRequest: HttpTransport = (request) =>
         method: request.method,
         headers: {
           ...request.headers,
-          ...(request.body === undefined
+          ...(payload === undefined
             ? {}
-            : { "content-length": String(Buffer.byteLength(request.body)) }),
+            : { "content-length": String(Buffer.byteLength(payload)) }),
         },
         agent: false,
         lookup: createGuardedLookup(
@@ -202,8 +205,8 @@ export const secureHttpRequest: HttpTransport = (request) =>
       );
     });
 
-    if (request.body !== undefined) {
-      outgoing.write(request.body);
+    if (payload !== undefined) {
+      outgoing.write(payload);
     }
 
     outgoing.end();

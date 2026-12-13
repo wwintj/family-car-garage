@@ -132,6 +132,14 @@ export function MaintenanceCalendar({ data }: { data: CalendarDto }) {
           >
             <ChevronRight aria-hidden="true" className="size-4" />
           </Link>
+          {/* M12: plain download (session cookie); no subscription link. */}
+          <a
+            className={buttonVariants({ size: "sm", variant: "outline" })}
+            download
+            href="/api/calendar/ics"
+          >
+            导出 ICS
+          </a>
         </nav>
       </header>
 

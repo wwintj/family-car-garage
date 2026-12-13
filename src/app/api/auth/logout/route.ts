@@ -58,6 +58,8 @@ export async function POST(request: NextRequest) {
       status: 200,
       headers: {
         "Cache-Control": "no-store",
+        // M12: also drop browser caches (PWA) for this site on logout.
+        "Clear-Site-Data": '"cache"',
       },
     },
   );

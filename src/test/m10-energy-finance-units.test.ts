@@ -826,9 +826,9 @@ describe("M10 schema and migration", () => {
     const names = readdirSync("prisma/migrations").filter((name) =>
       /^\d/.test(name),
     );
-    // M11 appended copilot after energy_finance.
-    expect(names).toHaveLength(17);
-    expect(names.at(-2)).toBe("20261218090000_energy_finance");
+    // M11 appended copilot after energy_finance, M12 notify_channels.
+    expect(names).toHaveLength(18);
+    expect(names.at(-3)).toBe("20261218090000_energy_finance");
   });
 
   it("appends four audit actions after the existing 57", () => {

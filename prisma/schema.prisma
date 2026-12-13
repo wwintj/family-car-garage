@@ -90,6 +90,11 @@ enum AuditAction {
   AI_DRAFT_CREATED
   AI_DRAFT_CONFIRMED
   AI_DRAFT_DISCARDED
+  NOTIFY_CHANNEL_CREATED
+  NOTIFY_CHANNEL_UPDATED
+  NOTIFY_CHANNEL_DISABLED
+  NOTIFY_CHANNEL_TESTED
+  CALENDAR_EXPORTED
 }
 
 enum VehiclePowertrain {
@@ -256,6 +261,7 @@ model User {
   createdExpVersions                  VehicleExpenseVersion[]       @relation("VehicleExpenseVersionCreator")
   createdAiDrafts                     AiDraft[]                     @relation("AiDraftCreator")
   confirmedAiDrafts                   AiDraft[]                     @relation("AiDraftConfirmer")
+  notifyChannels                      NotificationChannel[]
 
   @@index([role])
   @@index([status])
@@ -348,6 +354,7 @@ model Vehicle {
   orderDrafts    WorkOrderDraft[]
   warranties     WarrantyPolicy[]
   servicePacks   ServicePackage[]
+  expiryAlerts   ExpiryReminder[]
   claims         WarrantyClaim[]
   modProjects    ModificationProject[]
   expenses       VehicleExpense[]
@@ -1065,15 +1072,19 @@ model MaintenanceReminder {
 model Notification {
   id         String              @id @default(cuid()) @db.VarChar(30)
   userId     String              @db.VarChar(30)
-  reminderId String              @db.VarChar(30)
+  reminderId String?             @db.VarChar(30)
+  expiryId   String?             @db.VarChar(30)
   title      String              @db.VarChar(200)
   body       String              @db.VarChar(500)
   createdAt  DateTime            @default(now()) @db.DateTime(3)
   readAt     DateTime?           @db.DateTime(3)
   user       User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  reminder   MaintenanceReminder @relation(fields: [reminderId], references: [id], onDelete: Restrict)
+  reminder   MaintenanceReminder? @relation(fields: [reminderId], references: [id], onDelete: Restrict)
+  expiry     ExpiryReminder?     @relation(fields: [expiryId], references: [id], onDelete: Restrict)
+  deliveries NotificationDelivery[]
 
   @@unique([reminderId, userId])
+  @@unique([expiryId, userId])
   @@index([userId, readAt, createdAt])
 }
 
@@ -1937,4 +1948,106 @@ model AiDraft {
   @@index([createdByUserId, status, createdAt])
   @@index([vehicleId, status, createdAt])
   @@index([attachmentId])
+}
+
+enum ExpirySourceKind {
+  WARRANTY
+  PACKAGE
+}
+
+/// M12: one warranty / package expiry threshold (30/7/0 days). Never
+/// deleted; identity fields never change (DB triggers).
+model ExpiryReminder {
+  id            String           @id @default(cuid()) @db.VarChar(30)
+  vehicleId     String           @db.VarChar(30)
+  sourceKind    ExpirySourceKind
+  sourceId      String           @db.VarChar(30)
+  dueDate       DateTime         @db.Date
+  offsetDays    Int
+  scheduledOn   DateTime         @db.Date
+  dedupeKey     String           @unique @db.VarChar(191)
+  status        ReminderStatus   @default(PENDING)
+  sentAt        DateTime?        @db.DateTime(3)
+  cancelledAt   DateTime?        @db.DateTime(3)
+  cancelReason  String?          @db.VarChar(40)
+  createdAt     DateTime         @default(now()) @db.DateTime(3)
+  updatedAt     DateTime         @updatedAt @db.DateTime(3)
+  vehicle       Vehicle          @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+
+  @@index([vehicleId, status])
+  @@index([sourceKind, sourceId])
+}
+
+enum NotifyChannelKind {
+  BARK
+  WECOM_BOT
+  WEBHOOK
+  WEB_PUSH
+}
+
+enum NotifyChannelStatus {
+  ACTIVE
+  PAUSED
+  DISABLED
+}
+
+enum NotifyDeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+/// M12: an external channel of one user. The target (address, key or push
+/// subscription) is encrypted; DISABLED is final (DB trigger).
+model NotificationChannel {
+  id             String                 @id @default(cuid()) @db.VarChar(30)
+  userId         String                 @db.VarChar(30)
+  kind           NotifyChannelKind
+  label          String                 @db.VarChar(60)
+  ciphertext     String                 @db.Text
+  iv             String                 @db.VarChar(32)
+  authTag        String                 @db.VarChar(32)
+  keyId          String                 @db.VarChar(16)
+  hint           String                 @db.VarChar(120)
+  endpointHash   String?                @unique @db.Char(64)
+  showDetails    Boolean                @default(false)
+  status         NotifyChannelStatus    @default(ACTIVE)
+  failureCount   Int                    @default(0)
+  lastSuccessAt  DateTime?              @db.DateTime(3)
+  lastFailureAt  DateTime?              @db.DateTime(3)
+  disabledAt     DateTime?              @db.DateTime(3)
+  disabledReason String?                @db.VarChar(40)
+  createdAt      DateTime               @default(now()) @db.DateTime(3)
+  updatedAt      DateTime               @updatedAt @db.DateTime(3)
+  user           User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
+  deliveries     NotificationDelivery[]
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+/// M12 outbox: one in-app notification for one channel. No message content
+/// is stored; it is built from the notification when sent.
+model NotificationDelivery {
+  id             String               @id @default(cuid()) @db.VarChar(30)
+  notificationId String               @db.VarChar(30)
+  channelId      String               @db.VarChar(30)
+  status         NotifyDeliveryStatus @default(PENDING)
+  attempts       Int                  @default(0)
+  nextAttemptAt  DateTime             @default(now()) @db.DateTime(3)
+  claimedAt      DateTime?            @db.DateTime(3)
+  lastError      String?              @db.VarChar(40)
+  sentAt         DateTime?            @db.DateTime(3)
+  cancelReason   String?              @db.VarChar(40)
+  createdAt      DateTime             @default(now()) @db.DateTime(3)
+  updatedAt      DateTime             @updatedAt @db.DateTime(3)
+  notification   Notification         @relation(fields: [notificationId], references: [id], onDelete: Restrict)
+  channel        NotificationChannel  @relation(fields: [channelId], references: [id], onDelete: Restrict)
+
+  @@unique([notificationId, channelId])
+  @@index([status, nextAttemptAt])
+  @@index([channelId, createdAt])
 }

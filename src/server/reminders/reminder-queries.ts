@@ -1,9 +1,11 @@
 import "server-only";
 
 import {
+  addDays,
   businessToday,
   compareBusinessDates,
   dateColumnToBusinessDate,
+  type BusinessDate,
 } from "@/lib/business-date";
 import { comparePlans } from "@/lib/maintenance-plan";
 import { REMINDER_JOB_NAME } from "@/lib/maintenance-reminders";
@@ -29,9 +31,13 @@ const MAX_TODO = 8;
  * recipient: once access is revoked, old notifications stop showing.
  */
 function visibleNotificationWhere(viewer: KnowledgeViewer) {
+  // M12: expiry notifications follow the same rule through their vehicle.
   return {
     userId: viewer.id,
-    reminder: { vehicle: knowledgeVehicleWhere(viewer) },
+    OR: [
+      { reminder: { vehicle: knowledgeVehicleWhere(viewer) } },
+      { expiry: { vehicle: knowledgeVehicleWhere(viewer) } },
+    ],
   };
 }
 
@@ -67,6 +73,7 @@ export async function getRemindersPage(
         createdAt: true,
         readAt: true,
         reminder: { select: { vehicleId: true } },
+        expiry: { select: { vehicleId: true } },
       },
       orderBy: { createdAt: "desc" },
       take: MAX_NOTIFICATIONS,
@@ -147,7 +154,10 @@ export async function getRemindersPage(
       body: notification.body,
       createdAt: notification.createdAt.toISOString(),
       readAt: notification.readAt?.toISOString() ?? null,
-      vehicleId: notification.reminder.vehicleId,
+      vehicleId:
+        notification.reminder?.vehicleId ??
+        notification.expiry?.vehicleId ??
+        "",
     })),
     unreadCount,
     reminders: reminders.map((reminder) => ({
@@ -280,4 +290,103 @@ export async function getMaintenanceTodo(
   );
 
   return { items: open.slice(0, MAX_TODO), total: open.length };
+}
+
+export type CalendarExportEvent = {
+  uid: string;
+  date: BusinessDate;
+  summary: string;
+  description: string;
+};
+
+/**
+ * M12 ICS export: maintenance due dates (same plans as the calendar page)
+ * and warranty / package end dates of the vehicles the viewer can see now.
+ * Only vehicle names, item names and dates.
+ */
+export async function getCalendarExportEvents(
+  viewer: KnowledgeViewer,
+  now: Date = new Date(),
+): Promise<{ events: CalendarExportEvent[]; vehicleCount: number }> {
+  const { items, vehicleCount } = await visiblePlanItems(viewer, now);
+  const events: CalendarExportEvent[] = [];
+  const today = businessToday(now);
+
+  for (const item of items) {
+    const { plan } = item;
+    if (plan.status === "INACTIVE" || plan.status === "CONDITION") continue;
+    if (plan.dueDate === null || plan.dateStatus === null) continue;
+    events.push({
+      uid: `plan-${item.ruleId}-${plan.dueDate}@fcg`,
+      date: plan.dueDate,
+      summary: `${item.vehicleName}：${item.itemName}到期`,
+      description: plan.dueDateEstimated
+        ? "保养计划（按不精确的日期估算）"
+        : "保养计划",
+    });
+  }
+
+  const prisma = getPrismaClient();
+  const vehicleWhere = {
+    ...knowledgeVehicleWhere(viewer),
+    status: "ACTIVE" as const,
+  };
+  const [policies, packages] = await Promise.all([
+    prisma.warrantyPolicy.findMany({
+      where: { vehicle: vehicleWhere },
+      take: 500,
+      select: {
+        id: true,
+        vehicle: { select: { name: true } },
+        versions: {
+          orderBy: { versionNumber: "desc" },
+          take: 1,
+          select: { title: true, endsOn: true, isVoided: true },
+        },
+      },
+    }),
+    prisma.servicePackage.findMany({
+      where: { vehicle: vehicleWhere },
+      take: 500,
+      select: {
+        id: true,
+        vehicle: { select: { name: true } },
+        versions: {
+          orderBy: { versionNumber: "desc" },
+          take: 1,
+          select: { name: true, validUntil: true, isVoided: true },
+        },
+      },
+    }),
+  ]);
+
+  const recent = (date: BusinessDate) =>
+    compareBusinessDates(date, addDays(today, -30)) >= 0;
+  for (const policy of policies) {
+    const latest = policy.versions[0];
+    if (!latest || latest.isVoided || !latest.endsOn) continue;
+    const date = dateColumnToBusinessDate(latest.endsOn);
+    if (!recent(date)) continue;
+    events.push({
+      uid: `warranty-${policy.id}-${date}@fcg`,
+      date,
+      summary: `${policy.vehicle.name}：质保「${latest.title}」到期`,
+      description: "质保到期",
+    });
+  }
+  for (const item of packages) {
+    const latest = item.versions[0];
+    if (!latest || latest.isVoided || !latest.validUntil) continue;
+    const date = dateColumnToBusinessDate(latest.validUntil);
+    if (!recent(date)) continue;
+    events.push({
+      uid: `package-${item.id}-${date}@fcg`,
+      date,
+      summary: `${item.vehicle.name}：服务套餐「${latest.name}」到期`,
+      description: "服务套餐到期",
+    });
+  }
+
+  events.sort((left, right) => compareBusinessDates(left.date, right.date));
+  return { events: events.slice(0, 2000), vehicleCount };
 }

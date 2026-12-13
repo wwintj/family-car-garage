@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, CheckCheck, Play } from "lucide-react";
+import { Bell, CheckCheck, Play, Send } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -76,6 +76,13 @@ export function NotificationsPage({ data }: { data: RemindersPageDto }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href="/dashboard/notifications/channels"
+          >
+            <Send aria-hidden="true" className="size-4" />
+            通知渠道
+          </Link>
           {data.canRunJob ? (
             <Button
               disabled={isPending}

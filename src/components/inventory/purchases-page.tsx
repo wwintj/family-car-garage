@@ -12,6 +12,7 @@ import {
 } from "@/components/knowledge/knowledge-shared";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { ShopShareImport } from "@/components/inventory/shop-share-import";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -177,6 +178,21 @@ function PurchaseDialog({
     >
       <form className="space-y-4" id={formId} onSubmit={handleSubmit}>
         {error ? <InlineAlert message={error} variant="error" /> : null}
+        <ShopShareImport
+          idPrefix={id}
+          onApply={(result) =>
+            setForm((state) => ({
+              ...state,
+              channel: result.channel ?? state.channel,
+              productUrl: result.productUrl ?? state.productUrl,
+              shareCode: result.shareCode ?? state.shareCode,
+              notes:
+                result.title && !state.notes
+                  ? `商品：${result.title}`
+                  : state.notes,
+            }))
+          }
+        />
         <div className="grid gap-4 sm:grid-cols-3">
           <Field id={`${id}-channel`} label="渠道">
             <Select

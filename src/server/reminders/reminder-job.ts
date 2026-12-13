@@ -23,6 +23,8 @@ import {
   type VehiclePlan,
 } from "@/server/maintenance/maintenance-plans";
 
+import { syncVehicleExpiries } from "./expiry-reminders";
+
 type Tx = Prisma.TransactionClient;
 
 export const REMINDER_LEASE_MS = 10 * 60 * 1000;
@@ -34,6 +36,10 @@ export type ReminderJobCounts = {
   sent: number;
   skipped: number;
   notifications: number;
+  expiryCreated: number;
+  expiryCancelled: number;
+  expirySent: number;
+  expiryNotifications: number;
 };
 
 export type ReminderJobResult =
@@ -54,6 +60,10 @@ function emptyCounts(): ReminderJobCounts {
     sent: 0,
     skipped: 0,
     notifications: 0,
+    expiryCreated: 0,
+    expiryCancelled: 0,
+    expirySent: 0,
+    expiryNotifications: 0,
   };
 }
 
@@ -112,6 +122,12 @@ export async function syncVehicleReminders(
     select: { status: true },
   });
   if (current?.status !== "ACTIVE") return counts;
+
+  // M12: warranty / package expiry reminders, same locks and transaction.
+  Object.assign(
+    counts,
+    await syncVehicleExpiries(transaction, vehicle, recipients, today, now),
+  );
 
   const { plans } = await loadVehiclePlans(transaction, vehicle.id, today);
   const planByRule = new Map<string, VehiclePlan>(

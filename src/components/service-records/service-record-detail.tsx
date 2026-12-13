@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { CorrectServiceRecordDialog } from "@/components/service-records/correct-service-record-dialog";
 import { ServiceItemSection } from "@/components/service-items/service-item-section";
+import { MapLinks } from "@/components/maps/map-links";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { VehicleStatusBadge } from "@/components/vehicles/vehicle-status-badge";
 import {
@@ -19,6 +20,7 @@ import type {
   ServiceRecordVersionDto,
 } from "@/lib/service-record-types";
 import type { ServiceItemSectionDto } from "@/lib/service-item-types";
+import type { MapProviderName } from "@/lib/map-links";
 import { cn } from "@/lib/utils";
 
 function VersionSnapshot({
@@ -115,10 +117,12 @@ export function ServiceRecordDetail({
   canCorrect,
   itemSection,
   record,
+  mapProvider = "none",
 }: {
   canCorrect: boolean;
   itemSection: ServiceItemSectionDto;
   record: ServiceRecordDetailDto;
+  mapProvider?: MapProviderName;
 }) {
   const [isCorrectOpen, setIsCorrectOpen] = useState(false);
   const currentVersion = record.versions[0];
@@ -170,6 +174,10 @@ export function ServiceRecordDetail({
           当前有效版本
         </h2>
         <VersionSnapshot current version={currentVersion} />
+        <MapLinks
+          places={[currentVersion.providerName, currentVersion.locationName]}
+          provider={mapProvider}
+        />
       </section>
 
       <section aria-labelledby="service-version-history" className="mt-8">

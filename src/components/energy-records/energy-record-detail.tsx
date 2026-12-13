@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { CorrectEnergyRecordDialog } from "@/components/energy-records/correct-energy-record-dialog";
 import { CHARGING_SITE_LABELS } from "@/components/energy-records/energy-record-form-fields";
+import { MapLinks } from "@/components/maps/map-links";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { VehicleStatusBadge } from "@/components/vehicles/vehicle-status-badge";
 import {
@@ -21,6 +22,7 @@ import type {
   EnergyRecordDetailDto,
   EnergyRecordVersionDto,
 } from "@/lib/energy-record-types";
+import type { MapProviderName } from "@/lib/map-links";
 import { cn } from "@/lib/utils";
 
 function VersionSnapshot({
@@ -180,9 +182,11 @@ function VersionSnapshot({
 export function EnergyRecordDetail({
   canCorrect,
   record,
+  mapProvider = "none",
 }: {
   canCorrect: boolean;
   record: EnergyRecordDetailDto;
+  mapProvider?: MapProviderName;
 }) {
   const [isCorrectOpen, setIsCorrectOpen] = useState(false);
   const currentVersion = record.versions[0];
@@ -234,6 +238,10 @@ export function EnergyRecordDetail({
           当前有效版本
         </h2>
         <VersionSnapshot current type={record.type} version={currentVersion} />
+        <MapLinks
+          places={[currentVersion.stationName, currentVersion.locationName]}
+          provider={mapProvider}
+        />
       </section>
 
       <section aria-labelledby="energy-version-history" className="mt-8">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 
+import { clearDeviceStateBeforeLogout } from "@/components/pwa/pwa-client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast-provider";
 
@@ -20,6 +21,8 @@ export function LogoutButton({ className }: { className?: string }) {
     setIsSubmitting(true);
 
     try {
+      // M12: stop this device's push and clear PWA caches first.
+      await clearDeviceStateBeforeLogout();
       const response = await fetch("/api/auth/logout", {
         method: "POST",
       });

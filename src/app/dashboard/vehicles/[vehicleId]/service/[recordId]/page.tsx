@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { ServiceRecordDetail } from "@/components/service-records/service-record-detail";
+import { mapProviderFromEnv } from "@/lib/map-links";
 import { getServiceItemSectionForUser } from "@/server/service-items/service-item-queries";
 import { getServiceRecordForUser } from "@/server/service-records/service-record-queries";
 import { ServiceCoverageSection } from "@/components/warranty/service-coverage-section";
@@ -65,6 +66,7 @@ export default async function ServiceRecordDetailPage({
       <ServiceRecordDetail
         canCorrect={user.role === "SUPER_ADMIN"}
         itemSection={itemSection}
+        mapProvider={mapProviderFromEnv(process.env)}
         record={record}
       />
       {workOrder ? (

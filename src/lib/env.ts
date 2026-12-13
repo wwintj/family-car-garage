@@ -109,7 +109,7 @@ const serverEnvBaseSchema = z.object({
   PRIVATE_UPLOAD_DIR: z.string().min(1, "PRIVATE_UPLOAD_DIR is required"),
   TEMP_UPLOAD_DIR: z.string().min(1, "TEMP_UPLOAD_DIR is required"),
   LOG_DIR: z.string().min(1, "LOG_DIR is required"),
-  MAP_PROVIDER: z.literal("amap").default("amap"),
+  MAP_PROVIDER: z.enum(["amap", "none"]).default("amap"),
   AMAP_WEB_KEY: optionalString,
   AMAP_SECURITY_CODE: optionalString,
 });

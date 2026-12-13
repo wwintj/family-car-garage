@@ -157,6 +157,10 @@ const fake = {
       return run;
     },
   },
+  // M12: the job also reads warranties and packages (none here).
+  warrantyPolicy: { findMany: async () => [] },
+  servicePackage: { findMany: async () => [] },
+  expiryReminder: { findMany: async () => [] },
   auditLog: {
     create: async ({ data }: { data: Row }) => {
       db.audit.push(data);

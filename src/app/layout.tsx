@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   title: APP_NAME,
   description: APP_DESCRIPTION,
   robots: "noindex, nofollow, noarchive, nosnippet",
+  // M12: installable as an app (manifest.ts); no offline data.
+  appleWebApp: { capable: true, title: "家庭车库", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

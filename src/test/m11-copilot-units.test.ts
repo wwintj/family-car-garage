@@ -451,8 +451,9 @@ describe("M11 schema and migration", () => {
     const names = readdirSync("prisma/migrations").filter((name) =>
       /^\d/.test(name),
     );
-    expect(names).toHaveLength(17);
-    expect(names.at(-1)).toBe("20261219090000_copilot");
+    // M12 appended notify_channels after copilot.
+    expect(names).toHaveLength(18);
+    expect(names.at(-2)).toBe("20261219090000_copilot");
   });
 
   it("appends four audit actions after the existing 61", () => {

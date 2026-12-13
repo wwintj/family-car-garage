@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { ServiceWorkerRegistrar } from "@/components/pwa/service-worker-registrar";
 import type { QuickAddVehicle } from "@/lib/quick-add";
 import { parseThemePreference, THEME_COOKIE_NAME } from "@/lib/theme";
 import { isAiAssistantVisible } from "@/server/ai/ai-queries";
@@ -50,6 +51,7 @@ export default async function DashboardLayout({
       themePreference={themePreference}
       unreadCount={unreadCount}
     >
+      <ServiceWorkerRegistrar />
       {children}
     </DashboardShell>
   );
