@@ -212,4 +212,4 @@ DATABASE_URL=...restore PRIVATE_UPLOAD_DIR=/var/lib/family-car-garage/private-re
 - [ ] 超管登录、强制改密、创建家庭成员账号
 - [ ] cron 四项已安装；第一次备份 `backup:verify` 全 PASS
 - [ ] 在另一台机器做一次恢复演练（第 7 节）
-- [ ] 依赖安全更新已按用户决定处理（见 `docs/m13-report.md`）
+- [ ] 部署的提交上 `pnpm audit --prod` 为 0 个漏洞

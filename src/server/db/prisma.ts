@@ -7,9 +7,10 @@ import { getServerEnv } from "@/lib/env";
 import { databaseAuthOptions } from "@/server/db/connection-auth";
 import { getOrCreateSingleton } from "@/server/db/lazy-singleton";
 
+// The adapter also accepts a URL string or a ready pool; we always pass options.
 type MariaDbConnectionConfig = Exclude<
   ConstructorParameters<typeof PrismaMariaDb>[0],
-  string
+  string | { getConnection: unknown }
 >;
 
 function decodeUrlComponent(value: string, fieldName: string): string {

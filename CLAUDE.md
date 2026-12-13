@@ -11,7 +11,7 @@
 
 ## 当前里程碑
 
-- **M13（安全 / 备份恢复 / 部署准备）开发完成，等待用户验收，未提交（分支 `m13-security-deploy`）。** M0–M12 已推送到 `origin/main`（以后推送仍需用户每次同意，不强推）。未经用户明确授权不得进入 M14；部署需用户另行批准。邮件渠道和 ICS 订阅链接用户决定以后再说。
+- **M13（安全 / 备份恢复 / 部署准备）已完成，用户同意后已本地提交（分支 `m13-security-deploy`，含依赖升级），未推送。** M0–M12 已推送到 `origin/main`（以后推送仍需用户每次同意，不强推）。未经用户明确授权不得进入 M14；部署需用户另行批准。邮件渠道和 ICS 订阅链接用户决定以后再说。
 - M13：运维命令 `pnpm backup:create / backup:verify / backup:restore`、`pnpm deploy:preflight`，逻辑在 `src/server/ops/`；部署步骤见 `docs/deployment-runbook.md`。普通 `mysqldump` 备份无法恢复（Trigger 正文结尾分号），必须用 `backup:create`。安全头在 `src/lib/security-headers.ts`，页面 CSP 不加到 `/api/`（会覆盖附件下载的沙箱 CSP）；页面不得加载外部脚本 / 样式 / 连接（CSP 只允许同源）。新增 API 路由必须用鉴权外壳或 `require…ActorSnapshot`（有逐路由结构测试）。
 - M12：通知渠道在 `src/server/notify/`（外壳 `withNotifyRoute`，接口 `/api/notification-channels`、`/api/admin/notification-jobs`）。渠道目标用 `NOTIFY_MASTER_KEY`（不是 AI 的主密钥）加密，DTO、审计、投递表都不含目标和消息文字；外发默认通用文字。发送前必须重查账号、渠道、车辆权限。出站只走 M3 的 `secure-http`（二进制正文用 `binaryBody`）。到期提醒在 `src/server/reminders/expiry-reminders.ts`，在 M6 每车事务里调用；`reminder-job.ts` 仍不得出现 vin / licensePlate / notes 字样。`public/sw.js` 只能缓存 `/_next/static/` 和 `/offline.html`（有测试）。内置浏览器面板不支持 Service Worker，需用本机 Chrome 无头模式实测。
 - M11：Copilot 与 AI 草稿在 `src/server/copilot/`（接口 `/api/copilot`、`/api/ai-drafts`，外壳 `withCopilotRoute`）。`src/server/ai/` 是纯网关层，不得依赖业务领域；`/api/ai/` 下只放 `withAiRoute` 路由，`/api/vehicles/` 不得依赖 AI 层（M3–M5 有测试）。Copilot 只有白名单只读工具，车辆以代号 V1… 交给模型；草稿确认必须复用手工录入的 schema 和服务函数，不另写写入逻辑。图片只走 `VISION_OCR` 且需用户勾选同意。
@@ -41,6 +41,7 @@
 
 ## 工程约定
 
+- 依赖安全：`pnpm audit` 必须为 0 漏洞（用户要求“不能有漏洞”）；间接依赖修复写在 `pnpm-workspace.yaml` 的 `overrides`（同一大版本内）；改了 overrides 后用 `pnpm install --config.optimistic-repeat-install=false`，否则 pnpm 可能直接报“Already up to date”。
 - 栈：Next.js 16 App Router、React 19、TypeScript strict、Tailwind 4 + shadcn、Prisma 7（`@prisma/adapter-mariadb`）、MySQL 8、Zod 4、Vitest 4；Node 24、pnpm 11（`pnpm install --frozen-lockfile`）。
 - 领域服务放 `src/server/<领域>/`，分层为 `*-validation`、`*-policy`、`*-management`（事务写）、`*-queries`（只读，返回纯 DTO：Decimal/Date 转字符串，**不要把 Prisma 原始对象传给客户端组件**）、`*-http`、`*-errors`。
 - 金额与数量用 Decimal；业务时区 `Asia/Shanghai`（`src/lib/business-time.ts`），时间戳 UTC。
@@ -48,6 +49,7 @@
 - 主题：Cookie `fcg_theme`（`src/lib/theme.ts`）；颜色只用语义令牌，新增令牌要同时给浅色、`[data-theme="dark"]` 和 `system` 深色媒体查询三处赋值（有测试校验）。
 - **不要在 `src/app/dashboard/` 加 `loading.tsx`**：会让调用 `notFound()` 的页面返回 200 而非 404，破坏 ACL 语义（有测试禁止）。
 - `next dev` 会自动改写 `next-env.d.ts`，提交前还原（`git restore next-env.d.ts`）。
+- Next 16.5 会在工程根目录自动生成 `AGENTS.md`（Next 自带的代理说明），不提交，提交前删除。
 
 ## 测试要求
 
@@ -76,4 +78,4 @@ M0 使用的方法：
 
 ## 已知问题
 
-见 `docs/m0-baseline-report.md` 第 5 节与 `docs/development-status.md`（R1、R3、R4、S3 依赖漏洞等；R2 已在 M13 修复）。
+见 `docs/m0-baseline-report.md` 第 5 节与 `docs/development-status.md`（R1、R3、R4 等；R2 和依赖漏洞已在 M13 处理）。

@@ -10,8 +10,8 @@
 | 工程路径    | `/Users/t/Documents/claude-code/car/family-car-garage`                                        |
 | 远程        | `origin` → `https://github.com/wwintj/family-car-garage.git`（M0–M12 已推送到 `origin/main`） |
 | 分支 / 基线 | `m13-security-deploy`（基于 main @ `ac6ebea`）                                                |
-| 当前里程碑  | **M13 开发完成，等待用户验收；未提交、未推送、未部署**                                        |
-| 未提交变更  | M13 全部改动（见下）                                                                          |
+| 当前里程碑  | **M13 完成，用户同意后已本地提交（含依赖升级）；未推送、未部署**                              |
+| 未提交变更  | 无                                                                                            |
 
 ## 里程碑进度
 
@@ -33,16 +33,16 @@
 | M13  | 开发完成，等待验收（未提交）                              | 设计：`docs/m13-release-design.md`；报告：`docs/m13-report.md`        |
 | M14  | 未开始                                                    | 不可越级                                                              |
 
-## M13 开发完成（2026-12-13，等待用户验收，未提交）
+## M13 已完成（2026-12-13，用户回复“可以，不能有漏洞”，已本地提交，未推送）
 
 - 用户说“开始”后进入 M13。没有部署，没有连接生产服务器或生产数据库。
 - R2：`DB_RSA_PUBLIC_KEY_PATH`（推荐）或 `DB_ALLOW_PUBLIC_KEY_RETRIEVAL`（仅本机数据库），`src/server/db/connection-auth.ts`；MySQL 重启实测修复。
 - 安全头 `src/lib/security-headers.ts`（页面 CSP 只用于非 `/api/` 路径，避免覆盖附件下载的沙箱 CSP）；按 IP 登录限流（15 分钟 20 次失败 → 429，复用 `LoginAttempt`）。
 - 运维命令：`pnpm backup:create / backup:verify / backup:restore`、`pnpm deploy:preflight`（`scripts/backup.ts`、`scripts/deploy-preflight.ts`，逻辑在 `src/server/ops/`）。部署手册 `docs/deployment-runbook.md`。
 - 恢复演练发现：84 个 Trigger 正文以分号结尾，普通 `mysqldump` 备份无法用 `mysql` 恢复（1064）；备份工具已修正并校验。恢复后 70 张表 `CHECKSUM TABLE` 一致、附件哈希一致、应用正常。
-- 依赖审计：next 16.2.12、mariadb、zod 等有高危公告，**未升级，等用户决定**。
+- 依赖：按用户要求在当前大版本内升级（next 16.5.1、mariadb 3.5.5、zod 4.6.7、Prisma 7.10.1 等，间接依赖用 `pnpm-workspace.yaml` 的 `overrides`）；`pnpm audit` 全部 0 漏洞；全部测试、回归、恢复演练重跑通过。
 - 门禁全过（81 文件 / 1252 用例）；M13 端到端 8/8；回归见报告；无新迁移、无新依赖、未改既有测试。
-- 下一步：等待用户验收、决定是否提交 / 升级依赖 / 推送；M14 未授权。
+- 下一步：是否推送由用户决定；M14 未授权。
 
 ## M12 已完成（2026-12-13，用户已验收，已提交 `d9e1dd3` 并推送）
 
@@ -219,5 +219,5 @@
 
 ## 下一步
 
-1. 等待用户验收 M13，并决定：是否本地提交；是否升级依赖；是否推送。
+1. M13 已本地提交；是否推送由用户决定。
 2. M14 未经用户明确授权不开始；任何部署都需要用户另行批准。
